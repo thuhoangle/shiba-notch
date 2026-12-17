@@ -18,7 +18,7 @@ extension AppModel {
         usageRefresh = Task { [weak self] in
             let report = await store.refresh(now: Date())
             guard let self else { return }
-            usage = report
+            usage = report.preferring(claudeLimits, now: Date())
             usageRefreshedAt = Date()
             usageRefresh = nil
             if usageRefreshQueued {

@@ -4,6 +4,25 @@ public struct UsageReport: Sendable, Equatable {
     public let summary: UsageSummary
     /// Things the view should mention, such as an unreadable plan file. Empty when all is well.
     public let problems: [String]
+
+    /// Shows the statusLine limits in place of the desktop app's plan file when they are newer,
+    /// which they are for anyone using only the CLI. Windows that reset before `now` are left
+    /// out, since Claude Code may not post again until the next turn.
+    public func preferring(_ limits: PlanLimits?, now: Date) -> UsageReport {
+        guard let limits = limits?.dropping(expiredAt: now), limits.agent == .claude,
+            limits.fiveHour != nil || limits.weekly != nil,
+            limits.observedAt > summary.plan?.sampledAt ?? .distantPast
+        else { return self }
+        let plan = PlanUsage(
+            sampledAt: limits.observedAt,
+            fiveHourPercent: limits.fiveHour.map { Int($0.usedPercent.rounded(.down)) },
+            sevenDayPercent: limits.weekly.map { Int($0.usedPercent.rounded(.down)) })
+        let old = summary
+        return UsageReport(
+            summary: UsageSummary(
+                today: old.today, week: old.week, block: old.block, limits: old.limits, plan: plan),
+            problems: problems)
+    }
 }
 
 /// Keeps token entries and limit hits from Claude Code transcripts, reading each file only past
@@ -23,7 +42,8 @@ public actor UsageStore {
     /// Eight days so the rolling seven-day total still has every entry right after midnight.
     static let retention: TimeInterval = 8 * 86400
     private static let chunkSize = 8 << 20
-    private static let cacheVersion = 1
+    // 2: TokenEntry gained cacheWrite1h, so entries cached by version 1 are read again.
+    private static let cacheVersion = 2
 
     public static var defaultProjectsRoot: URL {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/projects")

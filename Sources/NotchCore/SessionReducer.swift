@@ -30,6 +30,7 @@ public enum SessionReducer {
         if let message = displayMessage(for: event) {
             session.lastMessage = message
         }
+        updateLimitReached(&session, for: event, now: now)
         updateActivity(&session, for: event, phase: nextPhase, now: now)
         updateTurnStart(&session, for: event, now: now)
         if let focus = event.focus {
@@ -93,6 +94,25 @@ public enum SessionReducer {
         }
     }
 
+    // Runs before updateActivity clears the tool label, so the card can say what was going on.
+    private static func updateLimitReached(
+        _ session: inout AgentSession,
+        for event: HookEvent,
+        now: Date
+    ) {
+        switch event.hookEventName {
+        case "StopFailure" where event.error == "rate_limit":
+            session.limitReached = LimitReached(
+                at: now,
+                lastActivity: session.activity ?? session.lastMessage
+            )
+        case "UserPromptSubmit":
+            session.limitReached = nil
+        default:
+            break
+        }
+    }
+
     // PreToolUse also means .working, but only a prompt starts a turn. Clearing on Stop keeps
     // a second Stop for the same prompt (a blocking Stop hook) from reporting the turn twice.
     private static func updateTurnStart(
@@ -102,7 +122,7 @@ public enum SessionReducer {
     ) {
         switch event.hookEventName {
         case "UserPromptSubmit": session.turnStartedAt = now
-        case "Stop": session.turnStartedAt = nil
+        case "Stop", "StopFailure": session.turnStartedAt = nil
         default: break
         }
     }

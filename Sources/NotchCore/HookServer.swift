@@ -31,9 +31,10 @@ public enum HookServerError: Error, Equatable, CustomStringConvertible {
 }
 
 /// Minimal HTTP/1.1 server on a Unix domain socket for `hooks/notch-hook.sh`.
-/// Routes: POST /event, POST /approval, GET /state.
+/// Routes: POST /event, POST /approval, POST /statusline, GET /state.
 public final class HookServer: Sendable {
     public typealias EventHandler = @Sendable (HookEvent) async -> Void
+    public typealias StatuslineHandler = @Sendable (PlanLimits) async -> Void
     public typealias SnapshotProvider = @Sendable () async -> Data
     typealias Summarizer = @Sendable (String, JSONValue?) -> String
 
@@ -41,6 +42,7 @@ public final class HookServer: Sendable {
     private let broker: ApprovalBroker
     private let approvalWindow: Duration
     private let onEvent: EventHandler
+    private let onStatusline: StatuslineHandler
     private let snapshot: SnapshotProvider
     private let summarize: Summarizer
     private let queue = DispatchQueue(label: "ShibaNotch.HookServer")
@@ -53,6 +55,7 @@ public final class HookServer: Sendable {
         broker: ApprovalBroker,
         approvalWindow: Duration,
         onEvent: @escaping EventHandler,
+        onStatusline: @escaping StatuslineHandler = { _ in },
         snapshot: @escaping SnapshotProvider
     ) {
         self.init(
@@ -60,6 +63,7 @@ public final class HookServer: Sendable {
             broker: broker,
             approvalWindow: approvalWindow,
             onEvent: onEvent,
+            onStatusline: onStatusline,
             snapshot: snapshot,
             summarize: ApprovalFormatter.summary(toolName:toolInput:)
         )
@@ -70,6 +74,7 @@ public final class HookServer: Sendable {
         broker: ApprovalBroker,
         approvalWindow: Duration,
         onEvent: @escaping EventHandler,
+        onStatusline: @escaping StatuslineHandler = { _ in },
         snapshot: @escaping SnapshotProvider,
         summarize: @escaping Summarizer
     ) {
@@ -77,6 +82,7 @@ public final class HookServer: Sendable {
         self.broker = broker
         self.approvalWindow = approvalWindow
         self.onEvent = onEvent
+        self.onStatusline = onStatusline
         self.snapshot = snapshot
         self.summarize = summarize
     }
@@ -261,6 +267,8 @@ public final class HookServer: Sendable {
             return await handleEvent(request.body)
         case ("POST", "/approval"):
             return await handleApproval(request.body)
+        case ("POST", "/statusline"):
+            return await handleStatusline(request.body)
         case ("GET", "/state"):
             return .json(200, await snapshot())
         default:
@@ -305,6 +313,19 @@ public final class HookServer: Sendable {
         )
         let decision = await broker.request(approval)
         return .json(200, Self.hookResponse(for: decision))
+    }
+
+    /// `hooks/statusline-tee.sh` posts Claude Code's statusLine input here. Input without
+    /// `rate_limits` (API-key users, before the first response) is accepted and ignored.
+    private func handleStatusline(_ body: Data) async -> HTTPResponse {
+        let limits: PlanLimits?
+        do {
+            limits = try ClaudeStatusline.planLimits(from: body, now: Date())
+        } catch {
+            return .error(400, "invalid statusLine JSON: \(error)")
+        }
+        if let limits { await onStatusline(limits) }
+        return .json(200, Data("{}".utf8))
     }
 }
 

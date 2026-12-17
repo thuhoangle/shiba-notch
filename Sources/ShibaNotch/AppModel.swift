@@ -20,6 +20,8 @@ final class AppModel {
     var gitContexts: [String: GitContext] = [:]
     var prLookups: [String: PRLinkState] = [:]
     var usage: UsageReport?
+    /// The 5-hour and weekly limits from the latest statusLine report (hooks/statusline-tee.sh).
+    private(set) var claudeLimits: PlanLimits?
     @ObservationIgnored let gitResolver = GitContextResolver(runner: ProcessRunner())
     @ObservationIgnored var prLookup: PRLookup?
     @ObservationIgnored let usageStore = UsageStore()
@@ -86,6 +88,7 @@ final class AppModel {
             broker: broker,
             approvalWindow: .seconds(config.approvalWindowSeconds),
             onEvent: { [weak self] event in await self?.handle(event) },
+            onStatusline: { [weak self] limits in await self?.setClaudeLimits(limits) },
             snapshot: { [weak self] in await self?.snapshot() ?? Data() }
         )
         try server.start()
@@ -218,6 +221,11 @@ final class AppModel {
         } catch {
             return Data(#"{"error":"snapshot encoding failed: \#(error)"}"#.utf8)
         }
+    }
+
+    private func setClaudeLimits(_ limits: PlanLimits) {
+        claudeLimits = limits
+        usage = usage?.preferring(limits, now: Date())
     }
 
     private func handle(_ event: HookEvent) {

@@ -4,14 +4,24 @@ public struct TokenTally: Sendable, Equatable {
     public private(set) var total = 0
     /// Sorted by tokens, largest first.
     public private(set) var byModel: [(model: String, tokens: Int)] = []
+    /// From list prices (`ModelPricing`), not a bill: plan use is not charged per token. Nil
+    /// when no entry has a known price.
+    public private(set) var estimatedCostUSD: Double?
+    /// Tokens whose model has no price, so the estimate leaves them out.
+    public private(set) var unpricedTokens = 0
 
     public init() {}
 
-    init(_ entries: some Sequence<TokenEntry>) {
+    init(_ entries: some Sequence<TokenEntry>, pricing: ModelPricing = .claudeListPrices) {
         var perModel: [String: Int] = [:]
         for entry in entries {
             total += entry.total
             perModel[entry.model, default: 0] += entry.total
+            if let cost = pricing.cost(of: entry) {
+                estimatedCostUSD = (estimatedCostUSD ?? 0) + cost
+            } else {
+                unpricedTokens += entry.total
+            }
         }
         byModel = perModel
             .map { (model: $0.key, tokens: $0.value) }
@@ -20,6 +30,8 @@ public struct TokenTally: Sendable, Equatable {
 
     public static func == (lhs: TokenTally, rhs: TokenTally) -> Bool {
         lhs.total == rhs.total
+            && lhs.estimatedCostUSD == rhs.estimatedCostUSD
+            && lhs.unpricedTokens == rhs.unpricedTokens
             && lhs.byModel.map(\.model) == rhs.byModel.map(\.model)
             && lhs.byModel.map(\.tokens) == rhs.byModel.map(\.tokens)
     }

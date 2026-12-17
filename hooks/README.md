@@ -12,7 +12,8 @@
   set in `~/.config/shiba-notch/config.json`), the app answers `{}` the same way.
 - `StopFailure` with matcher `rate_limit` makes the Usage section re-read the transcripts at
   once, so "Limit reached · resets HH:MM" shows without waiting for the 5-minute refresh. It
-  also marks the session idle, since the turn has ended.
+  also marks the session idle, since the turn has ended, and sets the session's
+  `limitReached` with what it was doing when it stopped.
 - Both modes add a `focus` object to the payload with `host_session_id`, `entrypoint`,
   `term_program` and `tmux_pane`, read from `CLAUDE_CODE_HOST_SESSION_ID`,
   `CLAUDE_CODE_ENTRYPOINT`, `TERM_PROGRAM` and `TMUX_PANE`; unset ones are left out. Clicking a
@@ -65,8 +66,36 @@ Merge this into `~/.claude/settings.json`, replacing
 The approval `timeout` (130 s) is longer than the script's own `curl --max-time 120`, so the
 script always gets to print `{}` before Claude Code kills it.
 
+## Plan limits from the status line
+
+Claude Code passes the 5-hour and weekly limit (`rate_limits.five_hour` / `.seven_day`, Pro,
+Max and Ultra plans, after the session's first response) only to the statusLine command. This
+covers CLI use without the desktop app, whose `plan-usage-history.json` the Usage section
+reads otherwise: when the statusLine report is newer than the plan file, the Usage tab's plan
+bars use it. `statusline-tee.sh` posts that JSON to `POST /statusline` on the notch socket
+in the background (1 second cap, output discarded), then runs the original statusLine command
+with the same stdin, so the status line looks exactly as before. With the app closed nothing
+changes.
+
+Put the tee in front of the existing command in `~/.claude/settings.json`. If the current
+setting is
+
+```json
+{ "statusLine": { "type": "command", "command": "~/.claude/statusline.sh" } }
+```
+
+it becomes
+
+```json
+{ "statusLine": { "type": "command", "command": "/path/to/shiba-notch/hooks/statusline-tee.sh ~/.claude/statusline.sh" } }
+```
+
+Arguments after the script name are the original command and its arguments. An inline command
+with pipes or quotes goes through a shell: `statusline-tee.sh bash -c '<original command>'`.
+With no statusLine before, use the tee alone; it prints nothing.
+
 ## Why the app does not install these itself
 
 shiba's `~/.claude/settings.json` is a symlink into the dotfiles repo. A program that rewrites
 it would either replace the symlink with a plain file or leave an unreviewed change in the
-dotfiles repo. The hooks block stays a manual, reviewed edit.
+dotfiles repo. The hooks block and the statusLine line stay a manual, reviewed edit.

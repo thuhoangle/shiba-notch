@@ -20,6 +20,8 @@ public struct AgentSession: Identifiable, Codable, Sendable, Equatable {
     /// Set by UserPromptSubmit and cleared by Stop, so a turn's length is known when it ends.
     public var turnStartedAt: Date?
     public var focus: FocusTarget
+    /// Set when the last turn ended on a rate limit; cleared by the next prompt.
+    public var limitReached: LimitReached?
 
     public var projectName: String {
         URL(fileURLWithPath: cwd).lastPathComponent
@@ -34,7 +36,8 @@ public struct AgentSession: Identifiable, Codable, Sendable, Equatable {
         activity: String? = nil,
         activityAt: Date? = nil,
         turnStartedAt: Date? = nil,
-        focus: FocusTarget = FocusTarget()
+        focus: FocusTarget = FocusTarget(),
+        limitReached: LimitReached? = nil
     ) {
         self.id = id
         self.cwd = cwd
@@ -45,6 +48,7 @@ public struct AgentSession: Identifiable, Codable, Sendable, Equatable {
         self.activityAt = activityAt
         self.turnStartedAt = turnStartedAt
         self.focus = focus
+        self.limitReached = limitReached
     }
 }
 

@@ -10,13 +10,15 @@ public struct TokenEntry: Codable, Sendable, Equatable {
     public let input: Int
     public let output: Int
     public let cacheWrite: Int
+    /// The part of `cacheWrite` that went to the 1-hour cache, which costs more than 5 minutes.
+    public let cacheWrite1h: Int
     public let cacheRead: Int
 
     public var total: Int { input + output + cacheWrite + cacheRead }
 
     public init(
         key: String, date: Date, model: String,
-        input: Int, output: Int, cacheWrite: Int, cacheRead: Int
+        input: Int, output: Int, cacheWrite: Int, cacheWrite1h: Int = 0, cacheRead: Int
     ) {
         self.key = key
         self.date = date
@@ -24,6 +26,7 @@ public struct TokenEntry: Codable, Sendable, Equatable {
         self.input = input
         self.output = output
         self.cacheWrite = cacheWrite
+        self.cacheWrite1h = cacheWrite1h
         self.cacheRead = cacheRead
     }
 }
@@ -74,6 +77,7 @@ public enum UsageLine: Equatable, Sendable {
             key: key, date: date, model: model,
             input: usage.inputTokens ?? 0, output: usage.outputTokens ?? 0,
             cacheWrite: usage.cacheCreationInputTokens ?? 0,
+            cacheWrite1h: usage.cacheCreation?.ephemeral1HInputTokens ?? 0,
             cacheRead: usage.cacheReadInputTokens ?? 0))
     }
 
@@ -145,6 +149,12 @@ private struct RawUsage: Decodable {
     let outputTokens: Int?
     let cacheCreationInputTokens: Int?
     let cacheReadInputTokens: Int?
+    let cacheCreation: RawCacheCreation?
+}
+
+private struct RawCacheCreation: Decodable {
+    /// `ephemeral_1h_input_tokens`: convertFromSnakeCase capitalizes "1h" to "1H".
+    let ephemeral1HInputTokens: Int?
 }
 
 private struct RawQuota: Decodable {

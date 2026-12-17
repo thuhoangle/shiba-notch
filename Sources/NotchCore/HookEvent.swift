@@ -13,6 +13,8 @@ public struct HookEvent: Codable, Sendable, Equatable {
     public let prompt: String?
     public let lastAssistantMessage: String?
     public let reason: String?
+    /// StopFailure only: why the turn ended, such as `rate_limit`.
+    public let error: String?
     public let focus: FocusTarget?
 
     enum CodingKeys: String, CodingKey {
@@ -26,6 +28,7 @@ public struct HookEvent: Codable, Sendable, Equatable {
         case prompt
         case lastAssistantMessage = "last_assistant_message"
         case reason
+        case error
         case focus
     }
 
@@ -40,6 +43,7 @@ public struct HookEvent: Codable, Sendable, Equatable {
         prompt: String? = nil,
         lastAssistantMessage: String? = nil,
         reason: String? = nil,
+        error: String? = nil,
         focus: FocusTarget? = nil
     ) {
         self.hookEventName = hookEventName
@@ -52,6 +56,7 @@ public struct HookEvent: Codable, Sendable, Equatable {
         self.prompt = prompt
         self.lastAssistantMessage = lastAssistantMessage
         self.reason = reason
+        self.error = error
         self.focus = focus
     }
 
