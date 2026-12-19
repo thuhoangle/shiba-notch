@@ -213,7 +213,7 @@ extension AppModel {
         QuickLookPreview.shared.show(present.map(store.url(for:)), at: index)
     }
 
-    private func rememberFrontApp() {
+    func rememberFrontApp() {
         let front = NSWorkspace.shared.frontmostApplication
         if front?.processIdentifier != ProcessInfo.processInfo.processIdentifier {
             appBeforeActivation = front
