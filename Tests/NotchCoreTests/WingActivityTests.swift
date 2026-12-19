@@ -62,4 +62,17 @@ struct WingDoneTests {
     @Test func doneShowsWithNoSessionsLeft() {
         #expect(WingActivity.current(for: [], finishedCount: 1) == .done(count: 1))
     }
+
+    @Test func shelfShowsOnlyWhenNothingElseDoes() {
+        #expect(WingActivity.current(for: [], shelfCount: 3) == .shelf(count: 3))
+        #expect(WingActivity.current(for: [session("a", .idle)], shelfCount: 1) == .shelf(count: 1))
+        #expect(WingActivity.current(for: [], shelfCount: 0) == nil)
+    }
+
+    @Test func workAndFinishedTurnsOutrankTheShelf() {
+        let working = [session("a", .working)]
+        #expect(WingActivity.current(for: working, shelfCount: 4)
+            == .session(phase: .working, count: 1))
+        #expect(WingActivity.current(for: [], finishedCount: 1, shelfCount: 4) == .done(count: 1))
+    }
 }

@@ -60,6 +60,13 @@ struct ExpandedNotchView: View {
             footer
         }
         .frame(height: panelHeight, alignment: .top)
+        // Files dropped anywhere on the panel go on the shelf. Fields that take attachments
+        // (chat, replies) have their own drop targets, which win over this one.
+        .onDrop(
+            of: [.fileURL],
+            isTargeted: Binding(
+                get: { model.shelfDropTargeted }, set: { model.shelfDropTargeted = $0 })
+        ) { providers in model.dropOnShelf(providers) }
         .panelHintHost()
         .onChange(of: panelHeight) { _, height in
             // State starts at 0 on every expand; reporting before measuring would aim the
@@ -125,6 +132,11 @@ struct ExpandedNotchView: View {
                     .padding(.horizontal, Self.horizontalInset)
                     .padding(.bottom, 6)
             }
+            if !isPushed && model.panelTab == .shelf && !model.shelf.isEmpty {
+                ShelfFooter(model: model)
+                    .padding(.horizontal, Self.horizontalInset)
+                    .padding(.bottom, 12)
+            }
         }
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { footerHeight = $0 }
     }
@@ -187,6 +199,8 @@ private struct PanelTabContent: View {
                 CleanerSection(model: model.cleaner)
             case .chat:
                 ChatSection(model: model)
+            case .shelf:
+                ShelfSection(model: model)
             case .device:
                 SimulatorSection(model: model.simulator)
             case .servers, .usage:

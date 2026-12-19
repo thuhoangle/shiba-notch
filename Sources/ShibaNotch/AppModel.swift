@@ -103,6 +103,26 @@ final class AppModel {
     #endif
     var agentHooks = AgentHooksModel()
     var codexHooks = AgentHooksModel.codex()
+    /// Files gathered from anywhere to move or send together; saved on every change.
+    var shelf = Shelf() {
+        didSet {
+            guard shelf != oldValue else { return }
+            saveShelf()
+            refreshCollapsedNotch()
+        }
+    }
+    var shelfSelection: Set<UUID> = []
+    /// The row whose name field is open.
+    var shelfRenamingID: UUID?
+    var shelfNotice: ShelfNotice?
+    /// A file drag is over the open panel, so it shows where the files will land.
+    var shelfDropTargeted = false
+    /// Replaced by the shot run with one in a scratch folder, so it never writes the real shelf.
+    @ObservationIgnored var shelfStore = ShelfStore()
+    #if DEBUG
+    /// Sizes and kinds for the shot run's made-up files, which are not on disk.
+    @ObservationIgnored var stagedShelfFacts: [UUID: ShelfFileFacts] = [:]
+    #endif
 
     @ObservationIgnored var onNewBanner: (() -> Void)?
     @ObservationIgnored var onBannerCleared: (() -> Void)?
@@ -169,7 +189,8 @@ final class AppModel {
     private func refreshCollapsedNotch() {
         let current = sessions
         let activity = WingActivity.current(
-            for: current, finishedCount: completions.entries.count)
+            for: current, finishedCount: completions.entries.count,
+            shelfCount: shelf.items.count)
         let summary = CollapsedNotchView.spokenSummary(current, activity: activity)
         if activity != wingActivity { wingActivity = activity }
         if summary != collapsedSummary { collapsedSummary = summary }
@@ -184,6 +205,7 @@ final class AppModel {
     /// Throws when the hook server cannot bind its socket (usually another instance is running).
     func start() throws {
         loadConfig()
+        shelf = shelfStore.load()
         if !keepAgentFiles { agentFiles.removeAll() }
         let broker = ApprovalBroker()
         let server = HookServer(

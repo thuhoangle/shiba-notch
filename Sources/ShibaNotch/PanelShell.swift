@@ -8,12 +8,13 @@ enum PanelTab: Hashable, CaseIterable {
     case sessions
     case prs
     case chat
+    case shelf
     case servers
     case usage
     case cleaner
     case device
 
-    static let shipped: [PanelTab] = [.inbox, .sessions, .prs, .chat, .cleaner, .device]
+    static let shipped: [PanelTab] = [.inbox, .sessions, .prs, .chat, .shelf, .cleaner, .device]
 
     var isShipped: Bool { Self.shipped.contains(self) }
 
@@ -23,6 +24,7 @@ enum PanelTab: Hashable, CaseIterable {
         case .sessions: "Sessions"
         case .prs: "PRs"
         case .chat: "Chat"
+        case .shelf: "Shelf"
         case .servers: "Servers"
         case .usage: "Usage"
         case .cleaner: "Cleaner"

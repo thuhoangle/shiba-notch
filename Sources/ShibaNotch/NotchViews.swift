@@ -311,6 +311,8 @@ struct CollapsedNotchView: View {
                 .foregroundStyle(Theme.statusSuccess)
                 .frame(width: 10, height: 10)
                 .transition(.opacity)
+        case .shelf:
+            ShelfWingGlyph(size: 11).transition(.opacity)
         case nil:
             EmptyView()
         }
@@ -323,7 +325,9 @@ struct CollapsedNotchView: View {
             WingCount(count: count, color: phase.textColor)
         case .done(let count) where count > 1:
             WingCount(count: count, color: Theme.statusSuccess)
-        case .session, .done, nil:
+        case .shelf(let count) where count > 1:
+            WingCount(count: count, color: Theme.textSecondary)
+        case .session, .done, .shelf, nil:
             EmptyView()
         }
     }
@@ -332,6 +336,9 @@ struct CollapsedNotchView: View {
     static func spokenSummary(_ sessions: [AgentSession], activity: WingActivity?) -> String {
         var parts: [String] = []
         if case .done(let count) = activity { parts.append("\(count) just finished") }
+        if case .shelf(let count) = activity {
+            parts.append(count == 1 ? "1 file on the shelf" : "\(count) files on the shelf")
+        }
         if sessions.isEmpty {
             parts.append("No Claude sessions")
             return parts.joined(separator: ", ")
@@ -376,6 +383,8 @@ struct CollapsedPillView: View {
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(Theme.statusSuccess)
                 .transition(.opacity)
+        case .shelf:
+            ShelfWingGlyph(size: 12).transition(.opacity)
         case nil:
             PawGlyph()
                 .fill(Theme.textTertiary)
@@ -390,9 +399,23 @@ struct CollapsedPillView: View {
             WingCount(count: count, color: phase.textColor)
         case .done(let count):
             WingCount(count: count, color: Theme.statusSuccess)
+        case .shelf(let count):
+            WingCount(count: count, color: Theme.textSecondary)
         case nil:
             EmptyView()
         }
+    }
+}
+
+/// The tray the wings show while files wait on the shelf.
+struct ShelfWingGlyph: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image(systemName: "tray.full.fill")
+            .font(.system(size: size, weight: .semibold))
+            .foregroundStyle(Theme.statusAttention)
+            .frame(width: size + 2, height: size + 2)
     }
 }
 

@@ -165,10 +165,14 @@ final class NotchPanelController {
     private var screenObserver: (any NSObjectProtocol)?
     private var spaceObserver: (any NSObjectProtocol)?
     private var eventMonitors: [Any] = []
+    private var dragWatchTask: Task<Void, Never>?
+    /// The drag pasteboard's count when the button went down; a new drag changes it.
+    private var dragCountAtMouseDown = 0
 
     private static let hoverExpandDelay: Duration = .milliseconds(120)
     private static let hoverCollapseDelay: Duration = .milliseconds(300)
     private static let hoverWatchInterval: Duration = .milliseconds(500)
+    private static let dragWatchInterval: Duration = .milliseconds(80)
 
     init(model: AppModel) {
         self.model = model
@@ -274,12 +278,49 @@ final class NotchPanelController {
 
     /// A pinned panel ignores the pointer leaving, so a click elsewhere is what dismisses it.
     private func clicked(_ event: NSEvent) {
+        if event.type == .leftMouseDown { watchForFileDrag() }
         guard expansion == .hotKey, !isPickingOrPreviewing else { return }
         // Where the click landed: the pointer may have moved on by the time this runs.
         let location = event.window?.convertPoint(toScreen: event.locationInWindow)
             ?? event.locationInWindow
         if let rect = visibleRect(), contains(rect, location) { return }
         collapse()
+    }
+
+    /// A file drag started anywhere opens the notch on the Shelf tab once it reaches it, so the
+    /// files can be dropped there. While another app runs a drag this app gets no mouse events,
+    /// so the pointer is polled for as long as the button stays down.
+    /// Every mouse-down starts one short poll; it ends when the button comes up.
+    private func watchForFileDrag() {
+        dragCountAtMouseDown = NSPasteboard(name: .drag).changeCount
+        dragWatchTask?.cancel()
+        dragWatchTask = Task { [weak self] in
+            while NSEvent.pressedMouseButtons & 1 != 0 {
+                do {
+                    try await Task.sleep(for: Self.dragWatchInterval)
+                } catch {
+                    return
+                }
+                guard let self else { return }
+                // Mouse-moved monitors stay quiet during another app's drag, so the open panel
+                // is told here whether the pointer is over it, or it would refuse the drop.
+                if !self.openIfFileDragReachedNotch(), self.layout.isExpanded {
+                    self.updateMouseCapture()
+                }
+            }
+        }
+    }
+
+    private func openIfFileDragReachedNotch() -> Bool {
+        guard panel.isVisible, let geometry,
+              expansion == .collapsed || expansion == .banner else { return false }
+        let pasteboard = NSPasteboard(name: .drag)
+        guard pasteboard.changeCount != dragCountAtMouseDown,
+              pasteboard.types?.contains(.fileURL) == true,
+              contains(collapsedRect(geometry), NSEvent.mouseLocation) else { return false }
+        expand(.hover)
+        model.showShelfForDrop()
+        return true
     }
 
     /// The file picker and Quick Look open from the panel and hand back to it, so clicks in

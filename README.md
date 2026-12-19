@@ -102,6 +102,13 @@ chips you can click.
   <img src="docs/images/panel-chat-code.png" width="960" alt="A Code chat in the api project: Claude explains the change, the status line says Edit is waiting for your OK, and the approval card for editing retry.ts sits under it with Deny and Allow.">
 </p>
 
+- **Shelf** collects files from different folders so you can send them together. Drag files
+  onto the notch: it opens on the Shelf tab and they land there, wherever they came from. Click a
+  row to select it; hover for Quick Look, Rename (it renames the file on disk, and the notice
+  offers Undo) and Remove. Sort by date added, name, kind or size. The stack at the bottom drags
+  every file, or just the selected ones, into Mail, Slack, Finder or any app in one go. The
+  shelf only points at your files: removing one or clearing the shelf never touches them, and
+  the list survives a restart. While files wait, the collapsed notch shows a tray and how many.
 - **Simulator** (the phone icon, with a green dot while a simulator runs and a red one while it
   records) mirrors the booted iOS Simulator live in the notch. Pick or boot a device, open a URL or deep link, launch your own
   apps, and use the controls bar to pause the mirror, save a screenshot or a recording to the
