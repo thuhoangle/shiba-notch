@@ -5,6 +5,8 @@ public enum WingActivity: Equatable, Sendable {
     case session(phase: AgentPhase, count: Int)
     /// Turns that finished moments ago, while their completions are still queued.
     case done(count: Int)
+    /// Files waiting on the shelf. The quietest activity: anything an agent does outranks it.
+    case shelf(count: Int)
 
     private static let needsUser: [AgentPhase] = [.waitingForApproval, .needsInput]
 
@@ -12,7 +14,8 @@ public enum WingActivity: Equatable, Sendable {
     /// it lasts seconds, and below .working it would rarely show while other agents run.
     public static func current(
         for sessions: [AgentSession],
-        finishedCount: Int = 0
+        finishedCount: Int = 0,
+        shelfCount: Int = 0
     ) -> WingActivity? {
         for phase in needsUser {
             let count = sessions.filter { $0.phase == phase }.count
@@ -20,6 +23,7 @@ public enum WingActivity: Equatable, Sendable {
         }
         if finishedCount > 0 { return .done(count: finishedCount) }
         let working = sessions.filter { $0.phase == .working }.count
-        return working > 0 ? .session(phase: .working, count: working) : nil
+        if working > 0 { return .session(phase: .working, count: working) }
+        return shelfCount > 0 ? .shelf(count: shelfCount) : nil
     }
 }
