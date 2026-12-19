@@ -70,6 +70,7 @@ enum ShotScene: String, CaseIterable {
     case inbox = "panel-inbox"
     case prs = "panel-prs"
     case simulator = "panel-simulator"
+    case shelf = "panel-shelf"
     case approval = "banner-approval"
     case finished = "banner-finished"
     case simulatorShutdown = "banner-simulator-shutdown"
@@ -82,6 +83,7 @@ enum ShotScene: String, CaseIterable {
         case .inbox: CGSize(width: 960, height: 404)
         case .prs: CGSize(width: 960, height: 345)
         case .simulator: CGSize(width: 960, height: 640)
+        case .shelf: CGSize(width: 960, height: 520)
         case .approval, .finished, .simulatorShutdown: CGSize(width: 760, height: 120)
         case .wings: CGSize(width: 760, height: 72)
         }
@@ -107,6 +109,9 @@ enum ShotScene: String, CaseIterable {
         case .simulator:
             model.panelTab = .device
             model.simulator = simulator ?? SimulatorShot.model()
+        case .shelf:
+            model.panelTab = .shelf
+            ShelfShot.stage(model, now: now)
         case .simulatorShutdown:
             model.simulatorOffer = SimulatorShutdownOffer(
                 booted: [SimDevice(
@@ -126,10 +131,38 @@ enum ShotScene: String, CaseIterable {
 
     private var mode: NotchMode {
         switch self {
-        case .agents, .inbox, .prs, .simulator: .expanded
+        case .agents, .inbox, .prs, .simulator, .shelf: .expanded
         case .approval, .finished, .simulatorShutdown: .banner
         case .wings: .collapsed
         }
+    }
+}
+
+/// Five made-up files gathered from different folders, one of them selected. None is on disk:
+/// their sizes and kinds are staged, and the icons come from their extensions.
+enum ShelfShot {
+    static func stage(_ model: AppModel, now: Date) {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let files: [(String, String, Int64)] = [
+            ("Desktop/hero-final@2x.png", "PNG image", 2_400_000),
+            ("Downloads/Brand guidelines v3.pdf", "PDF document", 8_100_000),
+            ("Movies/onboarding-flow.mov", "QuickTime movie", 41_000_000),
+            ("Work/acme/assets/icon-set.zip", "ZIP archive", 3_200_000),
+            ("Documents/notes/copy-deck.txt", "Plain Text", 12_000),
+        ]
+        model.shelfStore = ShelfStore(
+            fileURL: FileManager.default.temporaryDirectory
+                .appendingPathComponent("ShibaNotch-shot-\(UUID().uuidString)/Shelf.json"))
+        var shelf = Shelf()
+        let items = shelf.add(
+            files.map { URL(fileURLWithPath: "\(home)/\($0.0)") },
+            now: now.addingTimeInterval(-600))
+        for (item, file) in zip(items, files) {
+            model.stagedShelfFacts[item.id] = ShelfFileFacts(
+                exists: true, kind: file.1, size: file.2)
+        }
+        model.shelf = shelf
+        if items.count > 2 { model.shelfSelection = [items[0].id, items[2].id] }
     }
 }
 

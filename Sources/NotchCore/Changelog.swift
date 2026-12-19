@@ -41,6 +41,9 @@ public enum Changelog {
 
     public static let days: [Day] = [
         Day(isoDate: "2026-12-19", entries: [
+            Entry("A new Shelf tab collects files from any folder. Drag files onto the notch to "
+                + "add them, preview, rename, sort or remove them there, then drag them all out "
+                + "into any app at once. While files wait, the notch shows a tray."),
             Entry("Draft pull requests fold under their header. Click Draft to show them; "
                 + "the panel remembers your choice.", pullRequest: 46,
                   media: .screenshot("panel-prs.png")),
