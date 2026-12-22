@@ -36,6 +36,12 @@ public enum Changelog {
     }
 
     public static let releases: [Release] = [
+        Release(version: nil, entries: [
+            Entry("Settings → General → Display picks which display the notch lives on, or "
+                + "puts it on all of them. An external display shows it as a pill in the menu "
+                + "bar.",
+                  pullRequest: 75),
+        ]),
         Release(version: "0.5.0", entries: [
             Entry("Sessions lists every running Claude Code session, even one opened before "
                 + "ShibaNotch. Those that need you or are working come first, and ones idle for "

@@ -53,6 +53,59 @@ struct NotchGeometryTests {
         #expect(geometry.cutoutWidth == 0)
     }
 
+    @Test func chosenExternalGetsThePillBesideANotchedScreen() throws {
+        var chosen = external
+        chosen.id = "external"
+        let geometry = try #require(
+            NotchGeometry.choose(from: [builtIn, chosen], preferring: "external"))
+        #expect(geometry.style == .pill)
+        #expect(geometry.centerX == 2472)
+        #expect(geometry.screenTop == 1080)
+    }
+
+    @Test func chosenNotchedScreenKeepsItsNotch() throws {
+        var chosen = builtIn
+        chosen.id = "built-in"
+        let geometry = try #require(
+            NotchGeometry.choose(from: [external, chosen], preferring: "built-in"))
+        #expect(geometry.style == .notch)
+        #expect(geometry.centerX == 756)
+    }
+
+    @Test func chosenDisplayThatIsUnpluggedFallsBackToAutomatic() throws {
+        let geometry = try #require(
+            NotchGeometry.choose(from: [external, builtIn], preferring: "unplugged"))
+        #expect(geometry.style == .notch)
+        #expect(geometry.screenTop == 982)
+    }
+
+    @Test func allDisplaysGetOnePlacementEach() {
+        let placements = NotchPlacement.all(
+            from: [builtIn, external], choice: NotchPlacement.allDisplays)
+        #expect(placements.map(\.geometry.style) == [.notch, .pill])
+        #expect(placements.map(\.screenFrame) == [builtIn.frame, external.frame])
+        #expect(placements[1].geometry.centerX == 2472)
+    }
+
+    @Test func oneDisplayChoiceGetsOnePlacement() {
+        var chosen = external
+        chosen.id = "external"
+        let picked = NotchPlacement.all(from: [builtIn, chosen], choice: "external")
+        #expect(picked.map(\.geometry.style) == [.pill])
+        let automatic = NotchPlacement.all(from: [chosen, builtIn], choice: nil)
+        #expect(automatic.map(\.screenFrame) == [builtIn.frame])
+        #expect(NotchPlacement.all(from: [], choice: NotchPlacement.allDisplays).isEmpty)
+    }
+
+    @Test func pointerPicksThePlacementOnItsScreen() {
+        let placements = NotchPlacement.all(
+            from: [builtIn, external], choice: NotchPlacement.allDisplays)
+        #expect(NotchPlacement.index(at: CGPoint(x: 2000, y: 500), in: placements) == 1)
+        #expect(NotchPlacement.index(at: CGPoint(x: 10, y: 10), in: placements) == 0)
+        #expect(NotchPlacement.index(at: CGPoint(x: -500, y: 10), in: placements) == 0)
+        #expect(NotchPlacement.index(at: .zero, in: []) == nil)
+    }
+
     @Test func pillSitsCentredInTheMenuBar() throws {
         let geometry = try choose([external])
         #expect(geometry.topInset == 1)
