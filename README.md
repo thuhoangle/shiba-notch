@@ -45,7 +45,9 @@ A new avatar moves for a second or two, then holds still. A turn that finished s
 seconds, and failing CI on your own pull requests stays until you open the Inbox.
 Hover the notch, or press <kbd>⌃</kbd><kbd>⌥</kbd><kbd>Space</kbd>, to open the panel.
 On a display without a notch, a small pill in the middle of the menu bar shows the same avatar
-and count, and the panel opens from it.
+and count, and the panel opens from it. With more than one display, ShibaNotch stays on the
+built-in one; Settings → **General** → **Display** moves it to any other, or puts it on all of
+them. On all of them, a banner and the shortcut open on the display the pointer is on.
 
 <p align="center">
   <img src="docs/images/notch-limit.png" width="760" alt="The collapsed notch with a yellow ring, most of the way round, about the avatar in its left wing.">

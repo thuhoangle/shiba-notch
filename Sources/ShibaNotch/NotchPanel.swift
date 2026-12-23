@@ -90,10 +90,33 @@ final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
     }
 }
 
+extension NotchPlacement {
+    @MainActor
+    static func current() -> [NotchPlacement] {
+        all(
+            from: NSScreen.screens.map(ScreenSnapshot.init),
+            choice: UserDefaults.standard.string(forKey: NotchGeometry.displayKey))
+    }
+}
+
 extension NotchGeometry {
+    /// The notch on the display the pointer is on, or the first one shown.
     @MainActor
     static func current() -> NotchGeometry? {
-        choose(from: NSScreen.screens.map(ScreenSnapshot.init))
+        let placements = NotchPlacement.current()
+        return NotchPlacement.index(at: NSEvent.mouseLocation, in: placements)
+            .map { placements[$0].geometry }
+    }
+}
+
+extension NSScreen {
+    /// What the display picker stores: a display's number changes across restarts and ports.
+    var displayUUID: String? {
+        let number = deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")]
+        guard let displayID = number as? CGDirectDisplayID,
+              let uuid = CGDisplayCreateUUIDFromDisplayID(displayID)?.takeRetainedValue()
+        else { return nil }
+        return CFUUIDCreateString(nil, uuid) as String
     }
 }
 
@@ -101,6 +124,7 @@ extension ScreenSnapshot {
     @MainActor
     init(_ screen: NSScreen) {
         self.init(
+            id: screen.displayUUID,
             frame: screen.frame,
             visibleFrame: screen.visibleFrame,
             safeAreaTop: screen.safeAreaInsets.top,
@@ -137,6 +161,8 @@ final class NotchLayout {
     var isExpanded: Bool { mode == .expanded }
 }
 
+/// One display's notch. `NotchPanels` makes one for each display that shows it, places it, and
+/// passes the model's events to whichever one they are for.
 @MainActor
 final class NotchPanelController {
     enum Expansion: Equatable {
@@ -155,15 +181,17 @@ final class NotchPanelController {
     let panel = NotchPanel()
     let layout = NotchLayout()
     private let model: AppModel
-    private var expansion = Expansion.collapsed
+    private(set) var expansion = Expansion.collapsed
+    /// Only this panel shows the banner and rests on it, so it does not open on every display.
+    private(set) var holdsBanner = false
+    /// Called before this panel opens, so another display's open panel can close.
+    var onWillExpand: (() -> Void)?
     private var geometry: NotchGeometry?
     private var hoverTask: Task<Void, Never>?
     private var hoverIntent: HoverIntent?
     private var hoverWatchTask: Task<Void, Never>?
     /// Set when a non-hover collapse leaves the pointer on the notch; cleared once it leaves.
     private var hoverSuppressed = false
-    private var screenObserver: (any NSObjectProtocol)?
-    private var spaceObserver: (any NSObjectProtocol)?
     private var eventMonitors: [Any] = []
     private var menuObservers: [any NSObjectProtocol] = []
     /// A menu reaches past the panel, so the pointer leaving for it must not close the panel.
@@ -198,44 +226,12 @@ final class NotchPanelController {
         let hostingView = FirstMouseHostingView(rootView: root)
         hostingView.sizingOptions = []
         panel.contentView = hostingView
-        model.onNewBanner = { [weak self] in self?.bannerArrived() }
-        model.onBannerCleared = { [weak self] in self?.bannerCleared() }
-        model.isPanelExpanded = { [weak self] in self?.layout.isExpanded ?? false }
-        model.onFocused = { [weak self] in self?.collapse() }
-        model.cleaner.onPin = { [weak self] in self?.pinForConfirmation() }
-        model.onPinForTyping = { [weak self] in self?.pinForConfirmation() }
         panel.onClickNeedingKey = { [weak self] in self?.pinForConfirmation() }
-        model.onPickerClosed = { [weak self] in self?.pickerClosed() }
-        model.onBannerTyping = { [weak self] typing in self?.setBannerTyping(typing) }
-        screenObserver = NotificationCenter.default.addObserver(
-            forName: NSApplication.didChangeScreenParametersNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.reposition() }
-        }
-        // Entering or leaving a full-screen space hides or shows the menu bar without always
-        // posting a screen-parameters change.
-        spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.activeSpaceDidChangeNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.reposition() }
-        }
         installPointerMonitors()
         observeMenus()
-        reposition()
-        panel.orderFrontRegardless()
     }
 
     isolated deinit {
-        if let screenObserver {
-            NotificationCenter.default.removeObserver(screenObserver)
-        }
-        if let spaceObserver {
-            NSWorkspace.shared.notificationCenter.removeObserver(spaceObserver)
-        }
         menuObservers.forEach(NotificationCenter.default.removeObserver)
         for monitor in eventMonitors {
             NSEvent.removeMonitor(monitor)
@@ -246,7 +242,6 @@ final class NotchPanelController {
 
     func setShown(_ shown: Bool) {
         if shown {
-            reposition()
             panel.orderFrontRegardless()
         } else {
             collapse()
@@ -453,7 +448,7 @@ final class NotchPanelController {
 
     private func updateMouseCapture(at location: NSPoint = NSEvent.mouseLocation) {
         let inside = visibleRect().map { contains($0, location) } ?? false
-        model.setBannerHovered(layout.mode == .banner && inside)
+        if holdsBanner { model.setBannerHovered(layout.mode == .banner && inside) }
         if panel.ignoresMouseEvents == inside {
             panel.ignoresMouseEvents = !inside
         }
@@ -500,12 +495,12 @@ final class NotchPanelController {
     /// A Cleaner confirmation or a reply being typed must survive the pointer leaving and take
     /// typing, which is what the hot-key expansion already does. A Cleaner request can finish
     /// after the panel closed; its card then waits for the next open instead of taking focus.
-    private func pinForConfirmation() {
+    func pinForConfirmation() {
         guard layout.isExpanded, expansion != .hotKey else { return }
         expand(.hotKey)
     }
 
-    private func pickerClosed() {
+    func pickerClosed() {
         if expansion == .hotKey {
             panel.makeKeyAndOrderFront(nil)
         } else {
@@ -523,8 +518,10 @@ final class NotchPanelController {
             model.appBeforeActivation = nil
             return
         }
+        // Another display's notch is always up; it counts only while it holds the keyboard.
         let otherWindowUp = NSApp.windows.contains {
             $0 !== panel && $0.isVisible && !(pickerClosing && $0 is NSOpenPanel)
+                && (!($0 is NotchPanel) || $0.isKeyWindow)
         }
         guard !otherWindowUp else { return }
         model.appBeforeActivation = nil
@@ -533,7 +530,7 @@ final class NotchPanelController {
 
     /// A deny note or typed answer in the banner needs the keyboard. Only on request, so a
     /// banner that merely appears never takes key status from the user's app.
-    private func setBannerTyping(_ typing: Bool) {
+    func setBannerTyping(_ typing: Bool) {
         guard expansion == .banner else { return }
         panel.allowsKey = typing
         if typing {
@@ -547,7 +544,8 @@ final class NotchPanelController {
 
     /// An open panel already lists a new approval, so only a collapsed notch changes. A
     /// hover-open already pending on the notch strip stays pending and may still open the panel.
-    private func bannerArrived() {
+    func bannerArrived() {
+        holdsBanner = true
         guard expansion == .collapsed else { return }
         expansion = .banner
         layout.isKeyboardDriven = false
@@ -555,16 +553,19 @@ final class NotchPanelController {
         updateMouseCapture()
     }
 
-    private func bannerCleared() {
-        guard expansion == .banner else { return }
-        collapse()
+    func bannerCleared() {
+        if expansion == .banner { collapse() }
+        holdsBanner = holdsBanner && model.banner != nil
     }
 
     private func expand(_ reason: Expansion, byKeyboard: Bool = false) {
         layout.isKeyboardDriven = byKeyboard
         cancelHover()
         hoverWatchTask?.cancel()
-        if !layout.isExpanded { model.panelWillExpand() }
+        if !layout.isExpanded {
+            onWillExpand?()
+            model.panelWillExpand()
+        }
         expansion = reason
         panel.allowsKey = reason == .hotKey
         layout.mode = .expanded
@@ -576,11 +577,11 @@ final class NotchPanelController {
     }
 
     /// Settles on the banner while approvals wait, so closing the panel never hides them.
-    private func collapse(byKeyboard: Bool = false) {
+    func collapse(byKeyboard: Bool = false) {
         layout.isKeyboardDriven = byKeyboard
         cancelHover()
         hoverWatchTask?.cancel()
-        let resting: Expansion = model.banner == nil ? .collapsed : .banner
+        let resting: Expansion = holdsBanner && model.banner != nil ? .banner : .collapsed
         expansion = resting
         panel.allowsKey = false
         // Reordering hands key status back to the active app; resignKey() must not be called.
@@ -597,11 +598,17 @@ final class NotchPanelController {
         updateMouseCapture()
     }
 
-    private func reposition() {
-        geometry = NotchGeometry.current()
-        guard let geometry else { return }
-        if layout.geometry != geometry { layout.geometry = geometry }
-        panel.setFrame(geometry.panelFrame(), display: true)
+    func place(_ placed: NotchGeometry) {
+        geometry = placed
+        if layout.geometry != placed { layout.geometry = placed }
+        panel.setFrame(placed.panelFrame(), display: true)
         updateMouseCapture()
+    }
+
+    /// Its display went away, or the picker no longer shows a notch there.
+    func close() {
+        collapse()
+        holdsBanner = false
+        panel.orderOut(nil)
     }
 }

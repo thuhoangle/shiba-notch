@@ -2,6 +2,8 @@ import CoreGraphics
 
 /// One display as the panel needs it, in AppKit screen coordinates (origin bottom-left).
 public struct ScreenSnapshot: Equatable, Sendable {
+    /// The display's UUID, which survives a replug and a restart; nil when macOS gives none.
+    public var id: String?
     public var frame: CGRect
     public var visibleFrame: CGRect
     public var safeAreaTop: CGFloat
@@ -10,12 +12,14 @@ public struct ScreenSnapshot: Equatable, Sendable {
     public var auxiliaryTopRightWidth: CGFloat?
 
     public init(
+        id: String? = nil,
         frame: CGRect,
         visibleFrame: CGRect,
         safeAreaTop: CGFloat = 0,
         auxiliaryTopLeftWidth: CGFloat? = nil,
         auxiliaryTopRightWidth: CGFloat? = nil
     ) {
+        self.id = id
         self.frame = frame
         self.visibleFrame = visibleFrame
         self.safeAreaTop = safeAreaTop
@@ -27,6 +31,28 @@ public struct ScreenSnapshot: Equatable, Sendable {
 
     /// Zero while the menu bar is hidden: auto-hide, or a full-screen space.
     var menuBarHeight: CGFloat { max(0, frame.maxY - visibleFrame.maxY) }
+}
+
+/// One notch or pill and the display it sits on. The display picker's choice gives one of
+/// these, or one for every attached display.
+public struct NotchPlacement: Equatable, Sendable {
+    /// What the picker stores for every display at once, in place of one display's id.
+    public static let allDisplays = "all"
+
+    public let screenFrame: CGRect
+    public let geometry: NotchGeometry
+
+    public static func all(from screens: [ScreenSnapshot], choice: String?) -> [NotchPlacement] {
+        let shown = choice == allDisplays
+            ? screens
+            : NotchGeometry.screen(from: screens, preferring: choice).map { [$0] } ?? []
+        return shown.map { NotchPlacement(screenFrame: $0.frame, geometry: NotchGeometry(on: $0)) }
+    }
+
+    /// The placement whose display holds `point`, or the first while the point is on none.
+    public static func index(at point: CGPoint, in placements: [NotchPlacement]) -> Int? {
+        placements.firstIndex { $0.screenFrame.contains(point) } ?? placements.indices.first
+    }
 }
 
 /// Where the panel hangs: from the camera housing, or from a drawn pill in the menu bar.
@@ -125,27 +151,42 @@ public struct NotchGeometry: Equatable, Sendable {
         self.topInset = topInset
     }
 
-    /// The notched screen whenever one is attached, so a notched Mac looks the same with or
-    /// without an external display. Otherwise the primary screen, which `NSScreen.screens`
-    /// lists first: it holds the menu bar and stays put while focus moves between displays.
-    /// A closed lid drops the built-in display from the list, so clamshell picks the primary.
-    public static func choose(from screens: [ScreenSnapshot]) -> NotchGeometry? {
-        if let screen = screens.first(where: \.hasNotch),
-           let left = screen.auxiliaryTopLeftWidth,
-           let right = screen.auxiliaryTopRightWidth {
+    /// UserDefaults key for the display the user picked in Settings; unset means automatic.
+    public static let displayKey = "notchDisplay"
+
+    /// The display with the `preferred` id while it is attached. Otherwise the notched screen
+    /// whenever one is attached, so a notched Mac looks the same with or without an external
+    /// display. Otherwise the primary screen, which `NSScreen.screens` lists first: it holds
+    /// the menu bar and stays put while focus moves between displays. A closed lid drops the
+    /// built-in display from the list, so clamshell picks the primary.
+    static func screen(
+        from screens: [ScreenSnapshot], preferring preferred: String?
+    ) -> ScreenSnapshot? {
+        let picked = preferred.flatMap { id in screens.first { $0.id == id } }
+        return picked ?? screens.first(where: \.hasNotch) ?? screens.first
+    }
+
+    public static func choose(
+        from screens: [ScreenSnapshot], preferring preferred: String? = nil
+    ) -> NotchGeometry? {
+        screen(from: screens, preferring: preferred).map(NotchGeometry.init(on:))
+    }
+
+    init(on screen: ScreenSnapshot) {
+        if let left = screen.auxiliaryTopLeftWidth, let right = screen.auxiliaryTopRightWidth {
             let width = screen.frame.width - left - right
-            return NotchGeometry(
+            self.init(
                 style: .notch,
                 screenTop: screen.frame.maxY,
                 screenHeight: screen.frame.height,
                 centerX: screen.frame.minX + left + width / 2,
                 notchSize: CGSize(width: width, height: screen.safeAreaTop)
             )
+            return
         }
-        guard let screen = screens.first else { return nil }
         let menuBar = screen.menuBarHeight > 0
             ? screen.menuBarHeight : PillMetrics.defaultMenuBarHeight
-        return NotchGeometry(
+        self.init(
             style: .pill,
             screenTop: screen.frame.maxY,
             screenHeight: screen.frame.height,

@@ -4,12 +4,15 @@ import SwiftUI
 struct GeneralSettingsView: View {
     let model: AppModel
     @State private var loginItem = LoginItem()
+    @State private var displays = DisplayChoice.attached()
+    @AppStorage(NotchGeometry.displayKey) private var display = ""
     @Environment(\.appearsActive) private var appearsActive
 
     var body: some View {
         Form {
             loginSection
             UpdatesSettingsSection(model: model)
+            displaySection
             Section("Completion alerts") {
                 Toggle("Show a banner when a turn of 20 s or more finishes", isOn: Binding(
                     get: { model.alertsEnabled },
@@ -65,6 +68,31 @@ struct GeneralSettingsView: View {
         .onChange(of: appearsActive) { _, active in
             if active { loginItem.refresh() }
         }
+        .onReceive(NotificationCenter.default.publisher(
+            for: NSApplication.didChangeScreenParametersNotification
+        )) { _ in
+            displays = DisplayChoice.attached()
+        }
+    }
+
+    private var displaySection: some View {
+        Section("Display") {
+            Picker("Show the notch on", selection: $display) {
+                Text("Automatic").tag("")
+                Text("All displays").tag(NotchPlacement.allDisplays)
+                ForEach(displays) { Text($0.name).tag($0.id) }
+                if !isAttached(display) {
+                    Text("Disconnected display").tag(display)
+                }
+            }
+            Text("Automatic uses the built-in display's notch, or the main display when there "
+                + "is none. A display without a notch shows a pill in its menu bar. With All "
+                + "displays, banners and the shortcut open on the display the pointer is on. "
+                + "While the display you picked is disconnected, ShibaNotch falls back to "
+                + "Automatic.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
     }
 
     private var loginSection: some View {
@@ -90,8 +118,26 @@ struct GeneralSettingsView: View {
         }
     }
 
+    private func isAttached(_ choice: String) -> Bool {
+        choice.isEmpty || choice == NotchPlacement.allDisplays
+            || displays.contains { $0.id == choice }
+    }
+
     static var isInstalled: Bool {
         let parent = Bundle.main.bundleURL.deletingLastPathComponent().lastPathComponent
         return parent == "Applications"
+    }
+}
+
+/// One attached display in the picker, stored by the UUID that survives a replug.
+struct DisplayChoice: Identifiable {
+    let id: String
+    let name: String
+
+    @MainActor
+    static func attached() -> [DisplayChoice] {
+        NSScreen.screens.compactMap { screen in
+            screen.displayUUID.map { DisplayChoice(id: $0, name: screen.localizedName) }
+        }
     }
 }

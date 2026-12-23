@@ -4,7 +4,7 @@ import NotchCore
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var model: AppModel?
-    private var panel: NotchPanelController?
+    private var panel: NotchPanels?
     private var statusItem: StatusItemController?
     private var hotKey: HotKey?
 
@@ -24,7 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         model.chat.pruneAttachments()
-        let panel = NotchPanelController(model: model)
+        let panel = NotchPanels(model: model)
         do {
             hotKey = try HotKey { [weak panel] in panel?.toggleFromHotKey() }
         } catch {

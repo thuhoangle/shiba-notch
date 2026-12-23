@@ -39,7 +39,11 @@ public enum Changelog {
         Release(version: nil, entries: [
             Entry("Settings → General can install updates automatically. ShibaNotch still "
                 + "restarts only after your approvals, chats and recordings are done.",
-                pullRequest: 76),
+                  pullRequest: 76),
+            Entry("Settings → General → Display picks which display the notch lives on, or "
+                + "puts it on all of them. An external display shows it as a pill in the menu "
+                + "bar.",
+                  pullRequest: 75),
         ]),
         Release(version: "0.5.0", entries: [
             Entry("Sessions lists every running Claude Code session, even one opened before "

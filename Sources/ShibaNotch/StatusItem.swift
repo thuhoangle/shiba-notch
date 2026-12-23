@@ -4,13 +4,13 @@ import NotchCore
 @MainActor
 final class StatusItemController: NSObject, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private let panel: NotchPanelController
+    private let panel: NotchPanels
     private let settings: SettingsWindowController
     private let toggleItem = NSMenuItem(title: "Hide notch", action: nil, keyEquivalent: "")
     private var defaultsObserver: NSObjectProtocol?
     private var shownIcon: MenuBarIcon?
 
-    init(model: AppModel, panel: NotchPanelController) {
+    init(model: AppModel, panel: NotchPanels) {
         self.panel = panel
         settings = SettingsWindowController(model: model)
         super.init()
