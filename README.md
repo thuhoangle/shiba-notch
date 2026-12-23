@@ -90,10 +90,11 @@ when it resets and how many agents are still working. Each shows once per limit 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/panel-inbox.png" alt="The Inbox tab: a pending approval with its command, then two finished turns and a failing CI run marked with a chili.">
+      <img src="docs/images/panel-inbox.png" alt="The Inbox tab: Clear all at the top right, a pending approval with its command, then two finished turns and a failing CI run marked with a chili.">
       <p><b>Inbox</b> collects what is waiting on you: approvals first, oldest first, then finished
       turns and failing CI on your PRs, newest first. Close a CI card with × and it stays away
-      until you push a new commit.</p>
+      until you push a new commit. <b>Clear all</b> closes every card but the approvals and
+      questions.</p>
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/panel-prs.png" alt="The PRs tab: open and draft pull requests split into Mine and Need my review. A green check marks a PR ready to merge, a green branch one with green CI still waiting on something, a red branch one with failing CI or a conflict, and a gray branch a draft. The Draft group is folded to its header. A key pinned at the bottom of the panel names each icon shown.">

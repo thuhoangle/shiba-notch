@@ -159,6 +159,18 @@ import Testing
         #expect(items.map(\.id) == ["approval-\(old.id)", "completion-s2", "ci-o/r#1"])
     }
 
+    @Test func clearAllShowsFromTwoCardsThatAreNotApprovals() {
+        let one = InboxFeed.items(
+            approvals: [approval(at: 0), approval(at: 1)],
+            completions: [completion("s1", at: 2)],
+            prs: [])
+        #expect(!InboxFeed.showsClearAll(one))
+        let two = InboxFeed.items(
+            approvals: [], completions: [completion("s1", at: 2)], prs: [pr(1)])
+        #expect(InboxFeed.showsClearAll(two))
+        #expect(!InboxFeed.showsClearAll([]))
+    }
+
     @Test func approvalsOrderByArrivalNotDeadline() {
         let early = PendingApproval(
             id: UUID(), sessionId: "chat", cwd: "/tmp/app", toolName: "Bash", summary: "ls",
