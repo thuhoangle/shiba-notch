@@ -36,13 +36,9 @@ public enum Changelog {
     }
 
     public static let releases: [Release] = [
-<<<<<<< HEAD
         Release(version: "0.6.0", entries: [
-=======
-        Release(version: nil, entries: [
             Entry("Inbox has Clear all, which closes every card but the approvals and questions.",
                   pullRequest: 79, media: .screenshot("panel-inbox.png")),
->>>>>>> e26df937f64252d5c18dc3eff143157220c52a1c
             Entry("Settings → General can install updates automatically. ShibaNotch still "
                 + "restarts only after your approvals, chats and recordings are done.",
                   pullRequest: 76),
