@@ -36,7 +36,7 @@ public enum Changelog {
     }
 
     public static let releases: [Release] = [
-        Release(version: nil, entries: [
+        Release(version: "0.6.0", entries: [
             Entry("Settings → General can install updates automatically. ShibaNotch still "
                 + "restarts only after your approvals, chats and recordings are done.",
                   pullRequest: 76),
