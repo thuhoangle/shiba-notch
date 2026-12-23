@@ -44,10 +44,9 @@ public enum Changelog {
             Entry("Drop images on the notch to convert, resize, compress, remove the background, "
                 + "copy their text or make a PDF. The result is saved next to the original. Images "
                 + "on a shelf get the same actions from the wand in its footer.",
-                  pullRequest: 77, media: .screenshot("panel-file-actions.png")),
+                  media: .screenshot("panel-file-actions.png")),
             Entry("Settings → Features hides the tabs and drag actions you don't use. Inbox and "
-                + "Sessions always stay.",
-                  pullRequest: 77),
+                + "Sessions always stay."),
             Entry("Settings → General → Display picks which display the notch lives on, or "
                 + "puts it on all of them. An external display shows it as a pill in the menu "
                 + "bar.",
