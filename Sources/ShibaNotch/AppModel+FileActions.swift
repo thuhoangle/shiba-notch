@@ -40,10 +40,18 @@ extension AppModel {
         if fileDrop?.choosing == nil { fileDrop = nil }
     }
 
+    /// AirDrop closes the notch for the system's sheet. The other actions keep the panel on their
+    /// status, pinned, instead of falling back to whichever tab was open before the drag.
     func dropOnFileAction(_ action: FileAction) {
         guard let drop = fileDrop, action.accepts(drop.files) else { return }
-        if action.choices.isEmpty {
+        if action == .airDrop {
             fileDrop = nil
+            onFocused?()
+            airDropFiles(drop.files)
+        } else if action.choices.isEmpty {
+            fileDrop = nil
+            showsFileActionPage = true
+            onPinForTyping?()
             runFileAction(action, choice: nil, on: drop.files)
         } else {
             fileDrop?.choosing = action
@@ -56,6 +64,7 @@ extension AppModel {
     func chooseFileAction(_ choice: FileActionChoice) {
         guard let drop = fileDrop, let action = drop.choosing else { return }
         fileDrop = nil
+        showsFileActionPage = true
         runFileAction(action, choice: choice, on: drop.files)
     }
 
@@ -86,6 +95,15 @@ extension AppModel {
             }
             fileActionStatus = FileActionStatus(
                 text: FileActionReport.finished(action, outcome), made: outcome.made)
+        }
+    }
+
+    /// On its own page the line is all the panel shows, so dismissing it closes the notch.
+    func dismissFileActionStatus() {
+        fileActionStatus = nil
+        if showsFileActionPage {
+            showsFileActionPage = false
+            onFocused?()
         }
     }
 
@@ -134,5 +152,26 @@ extension AppModel {
     /// Accessibility was allowed or taken back while Snap zones is on.
     func snapAccessChanged() {
         onSnapZonesChanged?(features.isOn(.snapZones))
+    }
+}
+
+extension AppModel {
+    /// The image actions a shelf menu offers for its files: none while File actions is off or
+    /// any of the files is not an image. Reads every file on disk, so asked once per menu.
+    func availableShelfFileActions(from item: ShelfItem? = nil) -> [FileAction] {
+        guard features.isOn(.fileActions) else { return [] }
+        let files = shelfActionFiles(from: item).urls
+        return FileAction.allCases.filter { $0 != .airDrop && $0.accepts(files) }
+    }
+
+    func runShelfFileAction(
+        _ action: FileAction, choice: FileActionChoice?, from item: ShelfItem? = nil
+    ) {
+        let files = shelfActionFiles(from: item)
+        guard !files.urls.isEmpty else {
+            showShelfNews(files.missingNote.map { ShelfNotice(text: $0) })
+            return
+        }
+        runFileAction(action, choice: choice, on: files.urls)
     }
 }

@@ -32,13 +32,20 @@ struct ExpandedNotchView: View {
     }
 
     /// A window or file drag over the notch takes the page; the tab comes back after it.
-    private var isDropPage: Bool { model.snapDrag != nil || model.fileDrop != nil }
+    private var isDropPage: Bool {
+        model.snapDrag != nil || model.fileDrop != nil || showsFileActionResult
+    }
+
+    private var showsFileActionResult: Bool {
+        model.showsFileActionPage && model.fileActionStatus != nil
+    }
 
     private var isPushed: Bool { detail != nil || chatThread != nil || isDropPage }
 
     private var pageKey: String {
         if model.snapDrag != nil { return "snap" }
         if model.fileDrop != nil { return "drop" }
+        if showsFileActionResult { return "drop-result" }
         if let detail { return "agent-\(detail.id)" }
         if let chatThread { return "chat-\(chatThread.id)" }
         return "tabs"
@@ -103,6 +110,8 @@ struct ExpandedNotchView: View {
                     SnapZonesView(model: model, drag: drag)
                 } else if let drop = model.fileDrop {
                     FileDropView(model: model, drop: drop)
+                } else if showsFileActionResult, let status = model.fileActionStatus {
+                    FileActionStatusView(status: status, model: model)
                 } else if let detail {
                     AgentDetailView(model: model, session: detail)
                 } else if let chatThread {

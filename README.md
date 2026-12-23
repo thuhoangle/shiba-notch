@@ -173,7 +173,7 @@ when it resets and how many agents are still working. Each shows once per limit 
   time, and images up to 10 MB. When some files can't go, a line by the field says which and why.
 
 <p align="center">
-  <img src="docs/images/panel-shelf.png" width="960" alt="The Shelf tab: chips for a pinned Send to design shelf with 5 files, Invoices Dec with 3 and Clipboard with 2. Below, five files from different folders, two of them selected, and a stack that says Drag 2 selected with buttons for Remove, Quick Look, Show in Finder, Send to, Share, AirDrop, Zip and More beside it.">
+  <img src="docs/images/panel-shelf.png" width="960" alt="The Shelf tab: chips for a pinned Send to design shelf with 5 files, Invoices Dec with 3 and Clipboard with 2. Below, five files from different folders, two of them selected, and a stack that says Drag 2 selected with three groups of buttons beside it: Remove, Quick Look and Show in Finder; Send to, Share, AirDrop and Zip; then Image actions, dimmed because a movie is selected, and More.">
 </p>
 
 - **Simulator** (the phone icon, with a green dot while a simulator runs and a red one while it
@@ -207,10 +207,12 @@ list before you click.
   keeps transparency in HEIC, and saves nothing when the file would not get smaller. Copy text
   reads the image's text, Vietnamese included, puts it on the clipboard and saves it as a `.txt`.
   Make PDF puts every dropped image on its own page. AirDrop takes any file. A line under the
-  open tab shows the action at work, with Cancel, and then **Show in Finder**.
+  open tab shows the action at work, with Cancel, and then **Show in Finder**. Images already on
+  a shelf get the same actions from the wand in the shelf's footer, or **Image Actions** in a
+  row's right-click menu.
 
 <p align="center">
-  <img src="docs/images/panel-file-actions.png" width="960" alt="The drop page: Add to Send to design, 5 files on it now, and New shelf on top, then chips for the Send to design, Invoices Dec and Clipboard shelves. Below, Convert, Resize, Compress, Remove background, Copy text, Make PDF and AirDrop.">
+  <img src="docs/images/panel-file-actions.png" width="960" alt="The drop page. Under Keep on a shelf: Add to Send to design, 5 files, and New shelf, then chips for the Send to design, Invoices Dec and Clipboard shelves. Under Or act on it, one row: Convert, Resize, Compress, Remove background, Copy text, Make PDF and AirDrop.">
 </p>
 
 - **Snap zones** lays windows out. Drag any window by its title bar up to the notch: it opens on

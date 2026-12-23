@@ -9,30 +9,45 @@ struct FileDropView: View {
     let drop: FileDrop
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             if let action = drop.choosing {
                 FileActionChooser(model: model, action: action, files: drop.files)
             } else {
                 if drop.offersShelf {
+                    DropSectionTitle(text: "Keep on a shelf")
                     ShelfDropZones(model: model)
                     // Each chip takes files for its own shelf.
                     if model.shelves.shelves.count > 1 { ShelfChips(model: model) }
                 }
-                if drop.offersActions { FileActionZones(model: model, files: drop.files) }
+                if drop.offersActions {
+                    DropSectionTitle(text: drop.offersShelf ? "Or act on it" : "Act on it")
+                        .padding(.top, drop.offersShelf ? 6 : 0)
+                    FileActionZones(model: model, files: drop.files)
+                }
             }
         }
     }
 }
 
+private struct DropSectionTitle: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(Theme.textTertiary)
+            .padding(.leading, 4)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// One row of equal tiles, so seven actions leave no hole in a grid.
 private struct FileActionZones: View {
     let model: AppModel
     let files: [URL]
 
-    private static let columns = Array(
-        repeating: GridItem(.flexible(), spacing: 8), count: 4)
-
     var body: some View {
-        LazyVGrid(columns: Self.columns, spacing: 8) {
+        HStack(spacing: 6) {
             ForEach(FileAction.allCases, id: \.self) { action in
                 FileActionZone(model: model, action: action, isEnabled: action.accepts(files))
             }
@@ -47,17 +62,19 @@ private struct FileActionZone: View {
     @State private var isTargeted = false
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 5) {
             Image(systemName: action.symbol)
-                .font(.system(size: 15, weight: .medium))
+                .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(isTargeted ? Theme.statusAttention : Theme.textSecondary)
+                .frame(height: 20)
             Text(action.title)
-                .font(.system(size: 11, weight: .semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
+                .font(.system(size: 10, weight: .semibold))
+                .multilineTextAlignment(.center)
+                .lineLimit(2, reservesSpace: true)
         }
-        .padding(.horizontal, 6)
-        .frame(maxWidth: .infinity, minHeight: 58)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
         .background(ShelfDropOutline(isTargeted: isTargeted))
         .opacity(isEnabled ? 1 : 0.35)
         .contentShape(Rectangle())
@@ -145,7 +162,7 @@ struct FileActionStatusView: View {
             }
             .buttonStyle(ActionButtonStyle(fill: Theme.surfaceControl))
             if !status.isWorking {
-                DismissButton { model.fileActionStatus = nil }
+                DismissButton { model.dismissFileActionStatus() }
                     .accessibilityLabel("Dismiss")
             }
         }

@@ -2,11 +2,13 @@ import AppKit
 import NotchCore
 import SwiftUI
 
-/// Share, AirDrop and Zip in the footer, then a menu with Move to Folder and Copy to Folder.
+/// Send to, Share, AirDrop and Zip in the footer, then the image actions and a menu with Move to
+/// Folder and Copy to Folder.
 struct ShelfFooterActions: View {
     let model: AppModel
 
     var body: some View {
+        ShelfFooterDivider()
         ShelfSendMenu(model: model)
         let available = model.availableShelfActions()
         ForEach([ShelfAction.share, .airDrop, .zip], id: \.self) { action in
@@ -15,6 +17,22 @@ struct ShelfFooterActions: View {
             }
             .disabled(!available.contains(action))
             .background { if action == .share { ShelfShareAnchor(model: model) } }
+        }
+        ShelfFooterDivider()
+        if model.features.isOn(.fileActions) {
+            let imageActions = model.availableShelfFileActions()
+            Menu {
+                ShelfFileActionItems(model: model, actions: imageActions)
+            } label: {
+                ShelfFooterIcon(symbol: "wand.and.sparkles")
+            }
+            .menuStyle(.button)
+            .buttonStyle(PressScaleStyle())
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .disabled(imageActions.isEmpty)
+            .panelHint(imageActions.isEmpty ? "Image actions take images only" : "Image actions")
+            .accessibilityLabel("Image actions")
         }
         Menu {
             ShelfActionItems(model: model, actions: [.moveToFolder, .copyToFolder])
@@ -48,6 +66,41 @@ struct ShelfActionItems: View {
     }
 }
 
+/// Convert and Resize open their choices; the rest run at once. Results land next to the files.
+struct ShelfFileActionItems: View {
+    let model: AppModel
+    let actions: [FileAction]
+    var item: ShelfItem?
+
+    var body: some View {
+        ForEach(actions, id: \.self) { action in
+            if action.choices.isEmpty {
+                Button(action.title, systemImage: action.symbol) {
+                    model.runShelfFileAction(action, choice: nil, from: item)
+                }
+            } else {
+                Menu(action.title, systemImage: action.symbol) {
+                    ForEach(action.choices, id: \.self) { choice in
+                        Button(choice.title) {
+                            model.runShelfFileAction(action, choice: choice, from: item)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Splits the footer's buttons into look, send and change.
+struct ShelfFooterDivider: View {
+    var body: some View {
+        Theme.separator
+            .frame(width: 1, height: 18)
+            .padding(.horizontal, 3)
+            .accessibilityHidden(true)
+    }
+}
+
 struct ShelfFooterButton: View {
     let symbol: String
     let title: String
@@ -74,7 +127,7 @@ struct ShelfFooterIcon: View {
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(isLit ? Theme.textPrimary : Theme.textSecondary)
             .opacity(isEnabled ? 1 : 0.4)
-            .frame(width: 36, height: 36)
+            .frame(width: 32, height: 36)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(isLit ? Theme.surfaceHover : Theme.surfaceNone))

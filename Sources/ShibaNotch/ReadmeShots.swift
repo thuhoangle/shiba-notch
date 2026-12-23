@@ -92,7 +92,7 @@ enum ShotScene: String, CaseIterable {
         case .simulator: CGSize(width: 960, height: 640)
         case .shelf: CGSize(width: 960, height: 460)
         case .cleaner: CGSize(width: 960, height: 440)
-        case .fileActions: CGSize(width: 960, height: 350)
+        case .fileActions: CGSize(width: 960, height: 299)
         case .snapZones: CGSize(width: 960, height: 207)
         case .approval, .finished, .limit, .simulatorShutdown, .update:
             CGSize(width: 760, height: 120)

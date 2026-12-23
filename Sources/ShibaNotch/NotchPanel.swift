@@ -585,6 +585,7 @@ final class NotchPanelController {
         expansion = resting
         model.snapDrag = nil
         model.fileDrop = nil
+        model.showsFileActionPage = false
         panel.allowsKey = false
         // Reordering hands key status back to the active app; resignKey() must not be called.
         if panel.isKeyWindow {

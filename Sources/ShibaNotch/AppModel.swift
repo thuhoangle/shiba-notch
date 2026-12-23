@@ -199,6 +199,8 @@ final class AppModel {
     /// The file action at work, or how the last one ended.
     var fileActionStatus: FileActionStatus?
     @ObservationIgnored var fileActionTask: Task<Void, Never>?
+    /// An action dropped on the notch: the panel shows its status alone until it closes.
+    var showsFileActionPage = false
     /// A window is being dragged over the open notch, which shows the snap layouts.
     var snapDrag: SnapDrag?
     /// Each snap part's frame in the panel's content view, origin top-left, for hit-testing a

@@ -198,6 +198,12 @@ private struct ShelfRow: View {
             Divider()
             ShelfSendSubmenu(model: model, item: item)
             ShelfActionItems(model: model, item: item)
+            let imageActions = model.availableShelfFileActions(from: item)
+            if !imageActions.isEmpty {
+                Menu("Image Actions") {
+                    ShelfFileActionItems(model: model, actions: imageActions, item: item)
+                }
+            }
             Divider()
             Button("Remove from Shelf") { model.removeFromShelf([item.id]) }
         }
