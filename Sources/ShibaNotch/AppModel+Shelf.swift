@@ -106,7 +106,7 @@ extension AppModel {
         }
         guard !files.isEmpty else { return false }
         showShelfForDrop()
-        shelfOffersDropZones = false
+        fileDrop = nil
         // Read now: the files load in the background, and the user may switch shelves meanwhile.
         let shelfID: UUID? = switch target {
         case .active: shelves.activeID

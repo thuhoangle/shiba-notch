@@ -18,6 +18,23 @@ enum PanelTab: Hashable, CaseIterable {
 
     var isShipped: Bool { Self.shipped.contains(self) }
 
+    /// The setting that hides this tab; nil for tabs that are always there.
+    var feature: NotchFeature? {
+        switch self {
+        case .prs: .prs
+        case .chat: .chat
+        case .shelf: .shelf
+        case .cleaner: .cleaner
+        case .device: .simulator
+        case .inbox, .sessions, .servers, .usage: nil
+        }
+    }
+
+    /// The shipped tabs the user has not turned off.
+    static func visible(_ features: FeatureVisibility) -> [PanelTab] {
+        shipped.filter { tab in tab.feature.map(features.isOn) ?? true }
+    }
+
     var title: String {
         switch self {
         case .inbox: "Inbox"
@@ -52,12 +69,13 @@ struct TabCount: Equatable {
 /// moves without animation: the bar is switched tens of times a day.
 struct PanelTabBar: View {
     @Binding var selection: PanelTab
+    let tabs: [PanelTab]
     let counts: [PanelTab: TabCount]
     var dots: [PanelTab: TabDot] = [:]
     let showsHotKeyHint: Bool
 
-    private var textTabs: [PanelTab] { PanelTab.shipped.filter { $0.symbol == nil } }
-    private var iconTabs: [PanelTab] { PanelTab.shipped.filter { $0.symbol != nil } }
+    private var textTabs: [PanelTab] { tabs.filter { $0.symbol == nil } }
+    private var iconTabs: [PanelTab] { tabs.filter { $0.symbol != nil } }
 
     var body: some View {
         HStack(spacing: 2) {

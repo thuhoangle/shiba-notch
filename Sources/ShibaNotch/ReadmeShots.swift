@@ -72,6 +72,8 @@ enum ShotScene: String, CaseIterable {
     case simulator = "panel-simulator"
     case shelf = "panel-shelf"
     case cleaner = "panel-cleaner"
+    case fileActions = "panel-file-actions"
+    case snapZones = "panel-snap-zones"
     case approval = "banner-approval"
     case finished = "banner-finished"
     case limit = "banner-limit"
@@ -90,6 +92,8 @@ enum ShotScene: String, CaseIterable {
         case .simulator: CGSize(width: 960, height: 640)
         case .shelf: CGSize(width: 960, height: 460)
         case .cleaner: CGSize(width: 960, height: 440)
+        case .fileActions: CGSize(width: 960, height: 299)
+        case .snapZones: CGSize(width: 960, height: 207)
         case .approval, .finished, .limit, .simulatorShutdown, .update:
             CGSize(width: 760, height: 120)
         case .welcome: CGSize(width: 960, height: 220)
@@ -111,6 +115,8 @@ enum ShotScene: String, CaseIterable {
         geometry: NotchGeometry = .placeholder, simulator: SimulatorModel? = nil
     ) -> some View {
         let model = AppModel()
+        // Shots show every feature, whatever the shot binary's own defaults hold.
+        model.features = FeatureVisibility(choices: [.snapZones: true])
         let now = Date()
         // A first open has no sessions yet.
         if self != .welcome {
@@ -140,6 +146,17 @@ enum ShotScene: String, CaseIterable {
         case .cleaner:
             model.panelTab = .cleaner
             model.cleaner.stageShot(cacheKilobytes: CleanerShot.cacheKilobytes)
+        case .fileActions:
+            ShelfShot.stage(model, now: now)
+            let desktop = FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent("Desktop")
+            model.fileDrop = FileDrop(
+                files: ["hero-final@2x.png", "Screenshot 2026-12-22.png"].map {
+                    desktop.appendingPathComponent($0)
+                },
+                offersShelf: true, offersActions: true)
+        case .snapZones:
+            model.snapDrag = SnapDrag(hovered: SnapSlot(layout: .halves, index: 0))
         case .simulatorShutdown:
             model.simulatorOffer = SimulatorShutdownOffer(
                 booted: [SimDevice(
@@ -165,7 +182,8 @@ enum ShotScene: String, CaseIterable {
 
     private var mode: NotchMode {
         switch self {
-        case .agents, .inbox, .prs, .simulator, .shelf, .cleaner: .expanded
+        case .agents, .inbox, .prs, .simulator, .shelf, .cleaner, .fileActions, .snapZones:
+            .expanded
         case .approval, .finished, .limit, .simulatorShutdown, .welcome, .update: .banner
         case .wings, .limitRing: .collapsed
         }

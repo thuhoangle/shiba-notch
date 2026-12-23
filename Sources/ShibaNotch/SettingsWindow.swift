@@ -39,6 +39,7 @@ final class SettingsWindowController {
 
 enum SettingsTab: String, CaseIterable {
     case general
+    case features
     case appearance
     case agents
     case whatsNew
@@ -46,6 +47,7 @@ enum SettingsTab: String, CaseIterable {
     var title: String {
         switch self {
         case .general: "General"
+        case .features: "Features"
         case .appearance: "Appearance"
         case .agents: "Agents"
         case .whatsNew: "What's new"
@@ -55,6 +57,7 @@ enum SettingsTab: String, CaseIterable {
     var symbol: String {
         switch self {
         case .general: "gearshape"
+        case .features: "square.grid.2x2"
         case .appearance: "paintpalette"
         case .agents: "terminal"
         case .whatsNew: "sparkles"
@@ -102,6 +105,7 @@ struct SettingsView: View {
     private var page: some View {
         switch selection.tab {
         case .general: GeneralSettingsView(model: model)
+        case .features: FeaturesSettingsView(model: model)
         case .appearance: AppearanceSettingsView()
         case .agents: AgentsSettingsView(model: model)
         case .whatsNew: WhatsNewSettingsView()

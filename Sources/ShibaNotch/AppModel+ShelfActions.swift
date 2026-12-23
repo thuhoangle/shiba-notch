@@ -111,6 +111,13 @@ extension AppModel {
         makeSharing(files.urls).airDrop()
     }
 
+    /// Files dropped on the notch's AirDrop action, which are on no shelf.
+    func airDropFiles(_ files: [URL]) {
+        rememberFrontApp()
+        NSApp.activate()
+        makeSharing(files).airDrop()
+    }
+
     /// Expiry only lets go of the files: by then, taking the keyboard back would interrupt
     /// whatever the user is doing.
     private func makeSharing(_ files: [URL]) -> ShelfSharing {

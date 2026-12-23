@@ -11,6 +11,8 @@ enum ShelfSendTarget: Hashable {
 /// What the Send to menu offers. Built once per menu, as it reads every file on disk.
 struct ShelfSendOptions {
     let fileCount: Int
+    /// False while Chat is turned off in Settings.
+    let offersChats: Bool
     /// Newest first.
     let chats: [Chat]
     let sessions: [AgentSession]
@@ -26,16 +28,19 @@ extension AppModel {
     func shelfSendOptions(from item: ShelfItem? = nil) -> ShelfSendOptions {
         let files = shelfActionFiles(from: item)
         let facts = Self.shelfSendFacts(files.urls, staged: hasStagedShelf)
-        let chats = chat.chats.filter(canTakeFiles).sorted { $0.updatedAt > $1.updatedAt }
+        let offersChats = features.isOn(.chat)
+        let chats = offersChats
+            ? chat.chats.filter(canTakeFiles).sorted { $0.updatedAt > $1.updatedAt } : []
         let sessions = sessions.filter(canTakeFiles)
-        let targets = [.newChat] + chats.map { ShelfSendTarget.chat($0.id) }
+        let targets = (offersChats ? [.newChat] : []) + chats.map { ShelfSendTarget.chat($0.id) }
             + sessions.map { .session($0.id) }
         let isTaken = targets.contains { !shelfSendPlan(facts, to: $0).going.isEmpty }
-        let blocker = isTaken ? nil : AttachNotice.text(
+        let blocker = isTaken ? nil : offersChats ? AttachNotice.text(
             attached: 0, reasons: shelfSendPlan(facts, to: .newChat).refused.map(\.reason.message),
-            note: files.missingNote)
+            note: files.missingNote) : "No running session can take files."
         return ShelfSendOptions(
-            fileCount: files.urls.count, chats: chats, sessions: sessions, blocker: blocker)
+            fileCount: files.urls.count, offersChats: offersChats, chats: chats,
+            sessions: sessions, blocker: blocker)
     }
 
     /// Puts the files in the target's field and shows it; the user types and sends. When the
@@ -112,8 +117,8 @@ extension AppModel {
 
     private func isAvailable(_ target: ShelfSendTarget) -> Bool {
         switch target {
-        case .newChat: true
-        case .chat(let id): chat.chat(id).map(canTakeFiles) ?? false
+        case .newChat: features.isOn(.chat)
+        case .chat(let id): features.isOn(.chat) && (chat.chat(id).map(canTakeFiles) ?? false)
         case .session(let id): sessions.first { $0.id == id }.map(canTakeFiles) ?? false
         }
     }

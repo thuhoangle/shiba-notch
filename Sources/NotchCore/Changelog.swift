@@ -37,6 +37,16 @@ public enum Changelog {
 
     public static let releases: [Release] = [
         Release(version: nil, entries: [
+            Entry("Drag a window to the notch and drop it on a layout: halves, full screen, "
+                + "quarters, thirds or focus. Turn Snap zones on in Settings → Features; it "
+                + "needs Accessibility access.",
+                  pullRequest: 77, media: .screenshot("panel-snap-zones.png")),
+            Entry("Drop images on the notch to convert, resize, compress, remove the background, "
+                + "copy their text or make a PDF. The result is saved next to the original. Images "
+                + "on a shelf get the same actions from the wand in its footer.",
+                  media: .screenshot("panel-file-actions.png")),
+            Entry("Settings → Features hides the tabs and drag actions you don't use. Inbox and "
+                + "Sessions always stay."),
             Entry("Settings → General → Display picks which display the notch lives on, or "
                 + "puts it on all of them. An external display shows it as a pill in the menu "
                 + "bar.",
