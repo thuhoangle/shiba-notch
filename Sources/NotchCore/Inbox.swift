@@ -55,6 +55,12 @@ public enum InboxFeed {
         return waiting + rest.sorted { ($0.date, $0.id) > ($1.date, $1.id) }
     }
 
+    /// Clear all skips approvals and questions: an agent waits on those. One card has its own
+    /// close button, so the header shows from two.
+    public static func showsClearAll(_ items: [InboxItem]) -> Bool {
+        items.count { !$0.isBlocking } >= 2
+    }
+
     /// The failing-CI cards that no set in `hidden` covers.
     public static func failingCI(
         in prs: [PullRequest], hiddenBy hidden: CIDismissals...

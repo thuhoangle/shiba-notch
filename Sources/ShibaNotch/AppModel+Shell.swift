@@ -97,6 +97,17 @@ extension AppModel {
         ciDismissals.dismiss(pr)
     }
 
+    func clearInbox() {
+        for item in inboxItems {
+            switch item {
+            case .approval: break
+            case let .completion(completion): dismissInboxCompletion(sessionId: completion.sessionId)
+            case let .failingCI(pr): dismissFailingCI(pr)
+            case let .agentFiles(card): closeFilesCard(id: card.id)
+            }
+        }
+    }
+
     func markFailingCISeen() {
         var seen = seenFailingCI
         InboxFeed.failingCI(in: prs, hiddenBy: ciDismissals).forEach { seen.dismiss($0) }

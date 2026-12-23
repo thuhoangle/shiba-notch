@@ -64,9 +64,9 @@ struct ShelfSection: View {
                         Text(model.isWholeShelfSelected ? "Deselect" : "Select All").fixedSize()
                     }
             }
-            .buttonStyle(ShelfTextButtonStyle())
+            .buttonStyle(PanelTextButtonStyle())
             Button("Clear") { model.clearShelf() }
-                .buttonStyle(ShelfTextButtonStyle())
+                .buttonStyle(PanelTextButtonStyle())
                 .panelHint("Take every file off the shelf. The files stay where they are.")
         }
         .padding(.horizontal, 8)
@@ -367,13 +367,13 @@ private struct ShelfIconButton: View {
     }
 }
 
-private struct ShelfTextButtonStyle: ButtonStyle {
+struct PanelTextButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        ShelfTextButtonBody(configuration: configuration)
+        PanelTextButtonBody(configuration: configuration)
     }
 }
 
-private struct ShelfTextButtonBody: View {
+private struct PanelTextButtonBody: View {
     let configuration: ButtonStyle.Configuration
     @State private var isHovered = false
 
