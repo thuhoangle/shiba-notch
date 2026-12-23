@@ -25,6 +25,8 @@ public enum AppUpdate: Equatable, Sendable {
         return .downloading(version, percent: Int((min(1, fraction) * 100).rounded(.down)))
     }
 
+    public static let installsAutomaticallyKey = "installsUpdatesAutomatically"
+
     public var version: String? {
         switch self {
         case .idle, .checking, .upToDate: nil

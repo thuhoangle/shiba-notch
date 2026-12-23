@@ -4,6 +4,7 @@ import SwiftUI
 struct UpdatesSettingsSection: View {
     let model: AppModel
     @State private var checksAutomatically = true
+    @State private var installsAutomatically = false
 
     var body: some View {
         Section("Updates") {
@@ -13,6 +14,12 @@ struct UpdatesSettingsSection: View {
                     .onAppear { checksAutomatically = updater.checksAutomatically }
                     .onChange(of: checksAutomatically) { _, on in
                         updater.checksAutomatically = on
+                    }
+                Toggle("Install updates automatically", isOn: $installsAutomatically)
+                    .disabled(!checksAutomatically)
+                    .onAppear { installsAutomatically = updater.installsAutomatically }
+                    .onChange(of: installsAutomatically) { _, on in
+                        updater.installsAutomatically = on
                     }
                 status(updater)
             } else if !GeneralSettingsView.isInstalled {

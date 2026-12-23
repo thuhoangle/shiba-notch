@@ -54,6 +54,11 @@ final class AppUpdater: NSObject {
         set { sparkle?.automaticallyChecksForUpdates = newValue }
     }
 
+    var installsAutomatically: Bool {
+        get { UserDefaults.standard.bool(forKey: AppUpdate.installsAutomaticallyKey) }
+        set { UserDefaults.standard.set(newValue, forKey: AppUpdate.installsAutomaticallyKey) }
+    }
+
     var lastCheck: Date? { sparkle?.lastUpdateCheckDate }
 
     func check() {
@@ -189,6 +194,8 @@ extension AppUpdater: SPUUserDriver {
             return
         }
         let version = appcastItem.displayVersionString
+        // The restart that follows still waits for approvals, chats and recordings.
+        if installsAutomatically { isInstalling = true }
         guard isInstalling else {
             // Not through move(to:), which drops a repeat: the next daily check finds the same
             // version again, and has to bring back an offer the user put off.
