@@ -28,6 +28,19 @@ extension AppModel {
         hotKeyError == nil && hotKeyUses < Self.hotKeyHintUses
     }
 
+    var visibleTabs: [PanelTab] { PanelTab.visible(features) }
+
+    /// Saved at once. A tab turned off while it is open leaves the panel on Sessions.
+    func setFeature(_ feature: NotchFeature, on: Bool) {
+        features.set(feature, on: on)
+        UserDefaults.standard.set(features.stored, forKey: FeatureVisibility.defaultsKey)
+        if !visibleTabs.contains(panelTab) {
+            selectedChatID = nil
+            panelTab = .sessions
+        }
+        if feature == .snapZones { onSnapZonesChanged?(on) }
+    }
+
     var tabCounts: [PanelTab: TabCount] {
         let items = inboxItems
         let blocking = items.filter(\.isBlocking).count
@@ -70,7 +83,7 @@ extension AppModel {
         clearFreedWorktrees()
         clearExpiredShelves()
         if !approvals.isEmpty { panelTab = .inbox }
-        if !panelTab.isShipped { panelTab = .sessions }
+        if !visibleTabs.contains(panelTab) { panelTab = .sessions }
         if panelTab != .device, simulator.wasOpened {
             Task { await simulator.refreshDevices() }
         }

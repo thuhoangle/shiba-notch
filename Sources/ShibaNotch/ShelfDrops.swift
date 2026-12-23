@@ -62,10 +62,12 @@ struct ShelfDropDelegate: DropDelegate {
     }
 
     func validateDrop(info: DropInfo) -> Bool {
-        info.hasItemsConforming(to: [.fileURL]) && landing(for: movingIDs) != nil
+        model.features.isOn(.shelf) && info.hasItemsConforming(to: [.fileURL])
+            && landing(for: movingIDs) != nil
     }
 
     func dropUpdated(info: DropInfo) -> DropProposal? {
+        guard model.features.isOn(.shelf) else { return DropProposal(operation: .forbidden) }
         let moving = movingIDs
         guard let landing = landing(for: moving) else {
             return DropProposal(operation: .forbidden)
@@ -90,12 +92,12 @@ struct ShelfDropDelegate: DropDelegate {
     }
 }
 
-/// On top of the Shelf tab while files are dragged onto the notch. Dropping anywhere else on
-/// the panel does what the large zone does, so that one lights up then too.
+/// The shelf's half of the drop page while files are dragged onto the notch. Dropping anywhere
+/// else on the panel does what the large zone does, so that one lights up then too.
 struct ShelfDropZones: View {
     let model: AppModel
 
-    private static let height: CGFloat = 92
+    private static let height: CGFloat = 52
     private static let spacing: CGFloat = 8
 
     var body: some View {
@@ -113,24 +115,27 @@ struct ShelfDropZones: View {
 
     private var activeCount: String {
         let count = model.shelf.items.count
-        if count == 0 { return "Empty now" }
-        return count == 1 ? "1 file on it now" : "\(count) files on it now"
+        if count == 0 { return "empty" }
+        return count == 1 ? "1 file" : "\(count) files"
     }
 
     private func zone(
         _ target: ShelfDropTarget, symbol: String, title: String, detail: String?
     ) -> some View {
         let isTargeted = model.shelfDropTarget == target
-        return VStack(spacing: 5) {
+        return HStack(spacing: 8) {
             Image(systemName: symbol)
-                .font(.system(size: 18, weight: .medium))
+                .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(isTargeted ? Theme.statusAttention : Theme.textSecondary)
             Text(verbatim: title)
                 .font(.system(size: 12, weight: .semibold))
                 .lineLimit(1)
                 .truncationMode(.middle)
             if let detail {
-                Text(detail).font(.system(size: 11)).foregroundStyle(Theme.textTertiary)
+                Text(detail)
+                    .font(.system(size: 11).monospacedDigit())
+                    .foregroundStyle(Theme.textTertiary)
+                    .fixedSize()
             }
         }
         .padding(.horizontal, 12)
