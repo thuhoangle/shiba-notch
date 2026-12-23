@@ -27,6 +27,16 @@ struct InboxSection: View {
                     ConnectAgentsLink { model.openSettings(tab: .agents) }
                 }
             }
+            if InboxFeed.showsClearAll(items) {
+                HStack {
+                    Spacer()
+                    Button("Clear all", action: model.clearInbox)
+                        .buttonStyle(PanelTextButtonStyle())
+                        .panelHint("Dismiss finished turns, failing CI and files. Approvals "
+                            + "and questions stay.")
+                }
+                .padding(.horizontal, 8)
+            }
             ForEach(items) { item in
                 row(item, firstPermissionID: Self.firstPermissionID(items))
                     .transition(reduceMotion ? .opacity : Self.rowTransition)
