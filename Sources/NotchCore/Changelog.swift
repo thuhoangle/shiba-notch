@@ -37,6 +37,9 @@ public enum Changelog {
 
     public static let releases: [Release] = [
         Release(version: nil, entries: [
+            Entry("Settings → General can install updates automatically. ShibaNotch still "
+                + "restarts only after your approvals, chats and recordings are done.",
+                  pullRequest: 76),
             Entry("Drag a window to the notch and drop it on a layout: halves, full screen, "
                 + "quarters, thirds or focus. Turn Snap zones on in Settings → Features; it "
                 + "needs Accessibility access.",

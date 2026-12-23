@@ -336,7 +336,8 @@ puts it off until the next daily check. Your settings and connected agents stay.
 </p>
 
 Settings → **General** shows your version, checks on demand with **Check for Updates**, and turns
-the daily check off. Updates need ShibaNotch in an Applications folder. A copy from before
+the daily check off. Turn on **Install updates automatically** to skip the banner: a new version
+downloads on its own and restarts ShibaNotch under the same rule. Updates need ShibaNotch in an Applications folder. A copy from before
 updates existed has to be replaced by hand once: quit it from the paw menu, drag the new one to
 Applications and click **Replace**.
 
