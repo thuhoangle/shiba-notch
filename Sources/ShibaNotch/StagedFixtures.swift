@@ -29,7 +29,7 @@ enum StagedFixtures {
         case .limitRing:
             // Failing CI would outrank the working avatar inside the ring.
             state.prs = []
-        case .limit, .simulatorShutdown, .welcome, .update:
+        case .limit, .simulatorShutdown, .welcome, .update, .fileActions, .snapZones:
             break
         }
         return state

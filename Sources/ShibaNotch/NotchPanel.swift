@@ -205,6 +205,8 @@ final class NotchPanelController {
     private static let hoverWatchInterval: Duration = .milliseconds(500)
     private static let dragWatchInterval: Duration = .milliseconds(80)
     private static let dropDeliveryGrace: Duration = .milliseconds(500)
+    private static let snapSettleDelay: Duration = .milliseconds(80)
+    private static let snapRecheckDelay: Duration = .milliseconds(400)
 
     init(model: AppModel) {
         self.model = model
@@ -330,7 +332,7 @@ final class NotchPanelController {
     private func watchForFileDrag() {
         dragCountAtMouseDown = NSPasteboard(name: .drag).changeCount
         dragWatchTask?.cancel()
-        model.shelfOffersDropZones = false
+        model.endFileDrag()
         dragWatchTask = Task { [weak self] in
             while NSEvent.pressedMouseButtons & 1 != 0 {
                 do {
@@ -348,21 +350,19 @@ final class NotchPanelController {
             // The button can come up just before the drop is delivered, which needs its zone.
             try? await Task.sleep(for: Self.dropDeliveryGrace)
             guard !Task.isCancelled else { return }
-            self?.model.shelfOffersDropZones = false
+            self?.model.endFileDrag()
         }
     }
 
     private func openIfFileDragReachedNotch() -> Bool {
-        guard panel.isVisible, let geometry,
+        guard panel.isVisible, let geometry, model.features.takesFileDrops,
               expansion == .collapsed || expansion == .banner else { return false }
         let pasteboard = NSPasteboard(name: .drag)
         guard pasteboard.changeCount != dragCountAtMouseDown,
               pasteboard.types?.contains(.fileURL) == true,
               contains(collapsedRect(geometry), NSEvent.mouseLocation) else { return false }
         expand(.hover)
-        model.showShelfForDrop()
-        // Rows dragged off a shelf only move between chips, so there is nothing to choose.
-        model.shelfOffersDropZones = ShelfItemWriter.itemIDs(in: pasteboard).isEmpty
+        model.beginFileDrag(pasteboard)
         return true
     }
 
@@ -583,6 +583,8 @@ final class NotchPanelController {
         hoverWatchTask?.cancel()
         let resting: Expansion = holdsBanner && model.banner != nil ? .banner : .collapsed
         expansion = resting
+        model.snapDrag = nil
+        model.fileDrop = nil
         panel.allowsKey = false
         // Reordering hands key status back to the active app; resignKey() must not be called.
         if panel.isKeyWindow {
@@ -603,6 +605,53 @@ final class NotchPanelController {
         if layout.geometry != placed { layout.geometry = placed }
         panel.setFrame(placed.panelFrame(), display: true)
         updateMouseCapture()
+    }
+
+    /// A window's title bar is being dragged. Reaching the closed notch opens it on the snap
+    /// layouts; from then on the part under the pointer is lit.
+    func windowDragMoved(to point: CGPoint) {
+        guard panel.isVisible, let geometry else { return }
+        if model.snapDrag == nil {
+            guard expansion == .collapsed || expansion == .banner,
+                  contains(collapsedRect(geometry), point) else { return }
+            expand(.hover)
+            model.snapDrag = SnapDrag()
+        }
+        let hovered = snapSlot(at: point)
+        if model.snapDrag?.hovered != hovered { model.snapDrag?.hovered = hovered }
+    }
+
+    /// The window was let go. Over a part, it takes that part of this display; the notch
+    /// closes either way. The window server finishes its own move first, so the frame is set
+    /// a moment later.
+    func windowDropped(at point: CGPoint, window: DraggedWindow) {
+        guard model.snapDrag != nil else { return }
+        let slot = snapSlot(at: point)
+        model.snapDrag = nil
+        collapse()
+        guard let slot, let visible = panel.screen?.visibleFrame else { return }
+        let frame = slot.frame(in: visible)
+        Task {
+            try? await Task.sleep(for: Self.snapSettleDelay)
+            window.place(in: frame)
+            // macOS's own edge tiling can act on the same drop after this; one more try then.
+            try? await Task.sleep(for: Self.snapRecheckDelay)
+            if !window.isPlaced(at: frame) { window.place(in: frame) }
+        }
+    }
+
+    /// The closed notch, or the open panel while it shows the snap page.
+    func isNearNotch(_ point: CGPoint) -> Bool {
+        guard panel.isVisible, let geometry else { return false }
+        if contains(collapsedRect(geometry), point) { return true }
+        return model.snapDrag != nil && (visibleRect().map { contains($0, point) } ?? false)
+    }
+
+    private func snapSlot(at point: CGPoint) -> SnapSlot? {
+        guard let content = panel.contentView else { return nil }
+        let inWindow = panel.convertPoint(fromScreen: point)
+        let flipped = CGPoint(x: inWindow.x, y: content.bounds.height - inWindow.y)
+        return model.snapSlotFrames.first { $0.value.contains(flipped) }?.key
     }
 
     /// Its display went away, or the picker no longer shows a notch there.

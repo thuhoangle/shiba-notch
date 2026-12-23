@@ -16,14 +16,9 @@ struct ShelfSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if model.shelfOffersDropZones {
-                ShelfDropZones(model: model).padding(.bottom, 6)
-            }
             ShelfChips(model: model)
             if model.shelf.isEmpty {
-                if !model.shelfOffersDropZones {
-                    ShelfEmptyState(isTargeted: showsDropOutline)
-                }
+                ShelfEmptyState(isTargeted: showsDropOutline)
             } else {
                 header
                 VStack(spacing: 2) {
@@ -48,9 +43,8 @@ struct ShelfSection: View {
         }
     }
 
-    /// The drop zones light up instead while they are on screen.
     private var showsDropOutline: Bool {
-        model.shelfDropTarget == .active && !model.shelfOffersDropZones
+        model.shelfDropTarget == .active
     }
 
     private var header: some View {

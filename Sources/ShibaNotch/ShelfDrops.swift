@@ -62,10 +62,12 @@ struct ShelfDropDelegate: DropDelegate {
     }
 
     func validateDrop(info: DropInfo) -> Bool {
-        info.hasItemsConforming(to: [.fileURL]) && landing(for: movingIDs) != nil
+        model.features.isOn(.shelf) && info.hasItemsConforming(to: [.fileURL])
+            && landing(for: movingIDs) != nil
     }
 
     func dropUpdated(info: DropInfo) -> DropProposal? {
+        guard model.features.isOn(.shelf) else { return DropProposal(operation: .forbidden) }
         let moving = movingIDs
         guard let landing = landing(for: moving) else {
             return DropProposal(operation: .forbidden)
@@ -90,8 +92,8 @@ struct ShelfDropDelegate: DropDelegate {
     }
 }
 
-/// On top of the Shelf tab while files are dragged onto the notch. Dropping anywhere else on
-/// the panel does what the large zone does, so that one lights up then too.
+/// The shelf's half of the drop page while files are dragged onto the notch. Dropping anywhere
+/// else on the panel does what the large zone does, so that one lights up then too.
 struct ShelfDropZones: View {
     let model: AppModel
 

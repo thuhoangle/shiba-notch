@@ -79,6 +79,9 @@ final class AppModel {
     }
     private(set) var activityLog = ToolActivityLog()
     var panelTab: PanelTab = .sessions
+    /// Changed only through `setFeature`, which saves it; shot runs set it without saving.
+    var features = FeatureVisibility(
+        stored: UserDefaults.standard.dictionary(forKey: FeatureVisibility.defaultsKey))
     /// The agent whose detail view is pushed inside the Sessions tab.
     var selectedAgentID: String?
     var hotKeyUses = UserDefaults.standard.integer(forKey: AppModel.hotKeyUsesKey) {
@@ -191,8 +194,16 @@ final class AppModel {
     @ObservationIgnored var shelfFilesAwaitingFolder: [URL] = []
     /// Where the file drag over the open panel would land; nil with none over it.
     var shelfDropTarget: ShelfDropTarget?
-    /// The notch opened for a file drag that is still going, so the Shelf tab offers a new shelf.
-    var shelfOffersDropZones = false
+    /// The notch opened for a file drag from outside: it shows where the files can go.
+    var fileDrop: FileDrop?
+    /// The file action at work, or how the last one ended.
+    var fileActionStatus: FileActionStatus?
+    @ObservationIgnored var fileActionTask: Task<Void, Never>?
+    /// A window is being dragged over the open notch, which shows the snap layouts.
+    var snapDrag: SnapDrag?
+    /// Each snap part's frame in the panel's content view, origin top-left, for hit-testing a
+    /// drag the panel itself never receives.
+    @ObservationIgnored var snapSlotFrames: [SnapSlot: CGRect] = [:]
     /// Replaced by the shot run with one in a scratch folder, so it never writes the real shelf.
     @ObservationIgnored var shelfStore = ShelfStore()
     var shelfLifetime = UserDefaults.standard.string(forKey: ShelfLifetime.defaultsKey)
@@ -234,6 +245,8 @@ final class AppModel {
     @ObservationIgnored let messenger = SessionMessenger()
     @ObservationIgnored var outboxTask: Task<Void, Never>?
     @ObservationIgnored var onPinForTyping: (() -> Void)?
+    /// Starts or stops watching for window drags; the app delegate owns the watcher.
+    @ObservationIgnored var onSnapZonesChanged: ((Bool) -> Void)?
     /// Makes a notch that is still pinned key again after a file picker, without re-opening one
     /// the user collapsed meanwhile; gives activation back to `appBeforeActivation` if it closed.
     @ObservationIgnored var onPickerClosed: (() -> Void)?
@@ -398,7 +411,7 @@ final class AppModel {
 
     /// Brings up the app (and tmux pane) the session runs in, then collapses the notch.
     func focus(sessionID: String) {
-        if let owner = chat.codeChat(owning: sessionID) {
+        if let owner = chat.codeChat(owning: sessionID), features.isOn(.chat) {
             openChat(owner.id)
             return
         }

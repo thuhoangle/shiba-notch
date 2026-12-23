@@ -46,8 +46,10 @@ private struct ShelfSendItems: View {
     private static let chatsShown = 5
 
     var body: some View {
-        Button("New Chat", systemImage: "square.and.pencil") {
-            model.sendShelf(to: .newChat, from: item)
+        if options.offersChats {
+            Button("New Chat", systemImage: "square.and.pencil") {
+                model.sendShelf(to: .newChat, from: item)
+            }
         }
         if !options.chats.isEmpty {
             Section("Chats") {

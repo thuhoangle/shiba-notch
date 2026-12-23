@@ -140,7 +140,8 @@ when it resets and how many agents are still working. Each shows once per limit 
 </p>
 
 - **Shelf** collects files from different folders so you can send them together. Drag files
-  onto the notch: it opens on the Shelf tab and they land there, wherever they came from. Click a
+  onto the notch: it opens on the drop page, and files dropped on **Add to** land on the shelf,
+  wherever they came from. Click a
   row to select it; hover for Quick Look, Rename (it renames the file on disk, and the notice
   offers Undo) and Remove. Sort by date added, name, kind or size. The stack at the bottom drags
   every file, or just the selected ones, into Mail, Slack, Finder or any app in one go. The
@@ -195,6 +196,39 @@ list before you click.
 <p align="center">
   <img src="docs/images/banner-simulator-shutdown.png" width="760" alt="A banner under the notch: iPhone 17 Pro is still running. Simulator quit, but the device stays booted. Not now and Shut down.">
 </p>
+
+### Drag to the notch
+
+- **File actions** work on images dragged onto the notch. The drop page shows the shelf on top,
+  with a chip for each of your shelves, and the actions under it: **Convert** (PNG, JPEG, HEIC or TIFF), **Resize** (75%, 50% or 25%),
+  **Compress**, **Remove background**, **Copy text**, **Make PDF** and **AirDrop**. Convert and
+  Resize ask what to make once you drop. Every result is saved next to the original under a new
+  name, such as `photo (50%).png`, and nothing is ever overwritten. Compress saves JPEG or HEIC,
+  keeps transparency in HEIC, and saves nothing when the file would not get smaller. Copy text
+  reads the image's text, Vietnamese included, puts it on the clipboard and saves it as a `.txt`.
+  Make PDF puts every dropped image on its own page. AirDrop takes any file. A line under the
+  open tab shows the action at work, with Cancel, and then **Show in Finder**.
+
+<p align="center">
+  <img src="docs/images/panel-file-actions.png" width="960" alt="The drop page: Add to Send to design, 5 files on it now, and New shelf on top, then chips for the Send to design, Invoices Dec and Clipboard shelves. Below, Convert, Resize, Compress, Remove background, Copy text, Make PDF and AirDrop.">
+</p>
+
+- **Snap zones** lays windows out. Drag any window by its title bar up to the notch: it opens on
+  five small screens, Halves, Full screen, Quarters, Thirds and Focus (one large window with two
+  stacked beside it). Let go over a part and the window takes that part of the display the notch
+  is on. Snap zones is off until you turn it on in Settings → Features, and it needs
+  Accessibility access, which that page asks for.
+
+<p align="center">
+  <img src="docs/images/panel-snap-zones.png" width="960" alt="The snap page: Halves, Full screen, Quarters, Thirds and Focus drawn as small screens. The left half of Halves is lit, and the line under them says Left half.">
+</p>
+
+### Pick what the notch shows
+
+Settings → Features turns off the parts you don't use. PRs, Chat, Shelf, Cleaner and Simulator
+each hide their tab; File actions and Snap zones stop answering drags. Inbox and Sessions always
+stay. Turning a tab off keeps its data: PRs still put failing CI in Inbox, and files stay on their
+shelves. With Shelf and File actions both off, a file drag no longer opens the notch.
 
 ## Meet the cast
 

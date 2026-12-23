@@ -13,6 +13,8 @@ final class NotchPanels {
     private var observers: [any NSObjectProtocol] = []
     private var spaceObserver: (any NSObjectProtocol)?
     private var shownChoice = UserDefaults.standard.string(forKey: NotchGeometry.displayKey)
+    /// One for every display: a window drag is captured once, then sent to the notch under it.
+    private let windowDrags = WindowDragWatcher()
 
     init(model: AppModel) {
         self.model = model
@@ -28,8 +30,30 @@ final class NotchPanels {
         model.onBannerTyping = { [weak self] typing in
             self?.controllers.forEach { $0.setBannerTyping(typing) }
         }
+        model.onSnapZonesChanged = { [weak self] on in self?.windowDrags.setRunning(on) }
+        windowDrags.onDrag = { [weak self] point in self?.windowDragMoved(to: point) }
+        windowDrags.onDrop = { [weak self] point, window in
+            self?.controller(at: point)?.windowDropped(at: point, window: window)
+        }
+        windowDrags.isNearNotch = { [weak self] point in
+            self?.controller(at: point)?.isNearNotch(point) ?? false
+        }
+        windowDrags.setRunning(model.features.isOn(.snapZones))
         observeScreens()
         refresh()
+    }
+
+    private func controller(at point: CGPoint) -> NotchPanelController? {
+        NotchPlacement.index(at: point, in: placements).map { controllers[$0] }
+    }
+
+    /// A drag that moves to another display leaves the snap page of the one it came from.
+    private func windowDragMoved(to point: CGPoint) {
+        let target = controller(at: point)
+        for controller in controllers where controller !== target && model.snapDrag != nil {
+            if controller.layout.isExpanded { controller.collapse() }
+        }
+        target?.windowDragMoved(to: point)
     }
 
     isolated deinit {

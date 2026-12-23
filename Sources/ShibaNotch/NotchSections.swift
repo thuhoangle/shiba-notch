@@ -31,9 +31,14 @@ struct ExpandedNotchView: View {
         return model.chat.chat(id)
     }
 
-    private var isPushed: Bool { detail != nil || chatThread != nil }
+    /// A window or file drag over the notch takes the page; the tab comes back after it.
+    private var isDropPage: Bool { model.snapDrag != nil || model.fileDrop != nil }
+
+    private var isPushed: Bool { detail != nil || chatThread != nil || isDropPage }
 
     private var pageKey: String {
+        if model.snapDrag != nil { return "snap" }
+        if model.fileDrop != nil { return "drop" }
         if let detail { return "agent-\(detail.id)" }
         if let chatThread { return "chat-\(chatThread.id)" }
         return "tabs"
@@ -76,7 +81,9 @@ struct ExpandedNotchView: View {
             if contentHeight > 0 { onHeightChange(height) }
         }
         .onExitCommand {
-            if detail != nil {
+            if model.fileDrop != nil {
+                model.cancelFileDrop()
+            } else if detail != nil {
                 model.selectedAgentID = nil
             } else if chatThread != nil {
                 model.selectedChatID = nil
@@ -92,7 +99,11 @@ struct ExpandedNotchView: View {
         let key = pageKey
         return ScrollView {
             Group {
-                if let detail {
+                if let drag = model.snapDrag {
+                    SnapZonesView(model: model, drag: drag)
+                } else if let drop = model.fileDrop {
+                    FileDropView(model: model, drop: drop)
+                } else if let detail {
                     AgentDetailView(model: model, session: detail)
                 } else if let chatThread {
                     ChatThreadView(model: model, chat: chatThread)
@@ -101,6 +112,7 @@ struct ExpandedNotchView: View {
                         PanelTabBar(
                             selection: Binding(
                                 get: { model.panelTab }, set: { model.panelTab = $0 }),
+                            tabs: model.visibleTabs,
                             counts: model.tabCounts,
                             dots: model.tabDots,
                             showsHotKeyHint: model.showsHotKeyHint
@@ -150,6 +162,11 @@ struct ExpandedNotchView: View {
     /// The plan limits on Sessions; on the shelf, the job at work and how the last one ended.
     private var belowFooter: some View {
         VStack(spacing: 0) {
+            if !isDropPage, let status = model.fileActionStatus {
+                FileActionStatusView(status: status, model: model)
+                    .padding(.horizontal, Self.horizontalInset)
+                    .padding(.bottom, 12)
+            }
             if !isPushed && model.panelTab == .sessions && !model.planLimits.isEmpty {
                 LimitsDetails(limits: model.planLimits)
                     .padding(.horizontal, Self.horizontalInset)
