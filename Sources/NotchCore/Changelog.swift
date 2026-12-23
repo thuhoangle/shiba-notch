@@ -38,7 +38,7 @@ public enum Changelog {
     public static let releases: [Release] = [
         Release(version: nil, entries: [
             Entry("Inbox has Clear all, which closes every card but the approvals and questions.",
-                  media: .screenshot("panel-inbox.png")),
+                  pullRequest: 79, media: .screenshot("panel-inbox.png")),
             Entry("Settings → General can install updates automatically. ShibaNotch still "
                 + "restarts only after your approvals, chats and recordings are done.",
                   pullRequest: 76),
