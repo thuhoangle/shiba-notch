@@ -150,6 +150,11 @@ struct ExpandedNotchView: View {
 
     private var footer: some View {
         VStack(spacing: 0) {
+            if !isPushed && model.panelTab == .inbox && InboxFeed.showsClearAll(model.inboxItems) {
+                InboxFooter(model: model)
+                    .padding(.horizontal, Self.horizontalInset)
+                    .padding(.bottom, 12)
+            }
             if !isPushed && model.panelTab == .prs {
                 PRLegendFooter(prs: model.prs)
                     .padding(.horizontal, Self.horizontalInset)
