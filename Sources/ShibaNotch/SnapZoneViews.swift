@@ -61,10 +61,11 @@ struct SnapZonesView: View {
         return RoundedRectangle(cornerRadius: 4, style: .continuous)
             .fill(isHovered ? Theme.statusAttention : Theme.surfaceControl)
             .frame(width: max(rect.width, 0), height: max(rect.height, 0))
-            .position(x: rect.midX, y: rect.midY)
+            // Read before .position: after it, every part reports the whole tile.
             .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { frame in
                 model.snapSlotFrames[slot] = frame
             }
+            .position(x: rect.midX, y: rect.midY)
             .animation(.easeOut(duration: 0.1), value: isHovered)
     }
 }
