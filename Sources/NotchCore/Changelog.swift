@@ -36,6 +36,10 @@ public enum Changelog {
     }
 
     public static let releases: [Release] = [
+        Release(version: nil, entries: [
+            Entry("PRs in Settings → Features has the same icon as the PRs tab.",
+                  pullRequest: 82),
+        ]),
         Release(version: "0.6.0", entries: [
             Entry("Inbox has Clear all, which closes every card but the approvals and questions.",
                   pullRequest: 79, media: .screenshot("panel-inbox.png")),
