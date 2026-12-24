@@ -36,7 +36,7 @@ public enum Changelog {
     }
 
     public static let releases: [Release] = [
-        Release(version: nil, entries: [
+        Release(version: "0.6.1", entries: [
             Entry("PRs in Settings → Features has the same icon as the PRs tab.",
                   pullRequest: 82),
             Entry("Clear all sits under the Inbox list, so the cards start right below the tabs.",
