@@ -40,7 +40,11 @@ struct FeaturesSettingsView: View {
                 Text(feature.title)
                 Text(feature.detail)
             } icon: {
-                Image(systemName: feature.symbol)
+                if let symbol = feature.symbol {
+                    Image(systemName: symbol)
+                } else {
+                    TablerIcon(glyph: .gitMerge, size: 20)
+                }
             }
         }
     }

@@ -38,9 +38,10 @@ public enum NotchFeature: String, CaseIterable, Sendable {
         }
     }
 
-    public var symbol: String {
+    /// Nil for PRs: the app draws the PRs tab's own git-merge glyph, which SF Symbols lacks.
+    public var symbol: String? {
         switch self {
-        case .prs: "arrow.triangle.pull"
+        case .prs: nil
         case .chat: "bubble.left.and.text.bubble.right"
         case .shelf: "tray"
         case .cleaner: "internaldrive"
