@@ -39,6 +39,8 @@ public enum Changelog {
         Release(version: nil, entries: [
             Entry("PRs in Settings → Features has the same icon as the PRs tab.",
                   pullRequest: 82),
+            Entry("Clear all sits under the Inbox list, so the cards start right below the tabs.",
+                  pullRequest: 81, media: .screenshot("panel-inbox.png")),
         ]),
         Release(version: "0.6.0", entries: [
             Entry("Inbox has Clear all, which closes every card but the approvals and questions.",
