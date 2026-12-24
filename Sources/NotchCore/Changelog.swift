@@ -36,6 +36,10 @@ public enum Changelog {
     }
 
     public static let releases: [Release] = [
+        Release(version: nil, entries: [
+            Entry("Clear all sits under the Inbox list, so the cards start right below the tabs.",
+                  pullRequest: 81, media: .screenshot("panel-inbox.png")),
+        ]),
         Release(version: "0.6.0", entries: [
             Entry("Inbox has Clear all, which closes every card but the approvals and questions.",
                   pullRequest: 79, media: .screenshot("panel-inbox.png")),
