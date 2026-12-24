@@ -1,6 +1,24 @@
 import NotchCore
 import SwiftUI
 
+/// Pinned under the Inbox list, so it stays in reach however far the list scrolls.
+struct InboxFooter: View {
+    let model: AppModel
+
+    var body: some View {
+        HStack {
+            Spacer()
+            Button("Clear all", action: model.clearInbox)
+                .buttonStyle(PanelTextButtonStyle())
+                .panelHint("Dismiss finished turns, failing CI and files. Approvals "
+                    + "and questions stay.")
+        }
+        .padding(.horizontal, 8)
+        .padding(.top, 4)
+        .overlay(alignment: .top) { Theme.separator.frame(height: 1) }
+    }
+}
+
 /// Everything waiting on the user, newest first: approvals, questions, finished turns and the
 /// user's own red CI. It replaces the old pinned approvals block, so no tab is ever locked.
 struct InboxSection: View {
@@ -26,16 +44,6 @@ struct InboxSection: View {
                 if model.agentHooks.status == .notConnected {
                     ConnectAgentsLink { model.openSettings(tab: .agents) }
                 }
-            }
-            if InboxFeed.showsClearAll(items) {
-                HStack {
-                    Spacer()
-                    Button("Clear all", action: model.clearInbox)
-                        .buttonStyle(PanelTextButtonStyle())
-                        .panelHint("Dismiss finished turns, failing CI and files. Approvals "
-                            + "and questions stay.")
-                }
-                .padding(.horizontal, 8)
             }
             ForEach(items) { item in
                 row(item, firstPermissionID: Self.firstPermissionID(items))
