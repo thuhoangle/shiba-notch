@@ -36,6 +36,11 @@ public enum Changelog {
     }
 
     public static let releases: [Release] = [
+        Release(version: nil, entries: [
+            Entry("Before / After shows only the latest turn's images, leaves out pages that "
+                  + "did not change or are JSON, and its right arrow goes to the next turn.",
+                  pullRequest: 84),
+        ]),
         Release(version: "0.6.1", entries: [
             Entry("PRs in Settings → Features has the same icon as the PRs tab.",
                   pullRequest: 82),

@@ -18,6 +18,7 @@ extension AppModel {
         case "UserPromptSubmit":
             let prompt = event.prompt
             let root = projectRoot(for: event.cwd)
+            turnCaptures.promptSubmitted(sessionId: sessionId, at: now)
             beforeCaptures[sessionId] = captureQueue.enqueue(sessionId: sessionId) { ticket in
                 await self.captureBefore(ticket, prompt: prompt, root: root, promptAt: now)
             }
@@ -59,9 +60,9 @@ extension AppModel {
         }
     }
 
-    /// Page turns and agent proofs, oldest first.
+    /// Page turns and agent proofs of the session's latest turn and before, oldest first.
     func captures(for sessionId: String) -> [TurnCapture] {
-        turnCaptures.timeline(for: sessionId).filter { !$0.isEmptyComparison }
+        turnCaptures.current(for: sessionId)
     }
 
     /// The Finished banner's thumbnails: only the pair of the turn that banner is about.
@@ -172,7 +173,7 @@ extension AppModel {
             let page = try await snapshotter.capture(url)
             result = .success(PageCapture(
                 png: page.png, finalURL: page.finalURL, statusCode: page.statusCode,
-                isComplete: page.isComplete))
+                mimeType: page.mimeType, isComplete: page.isComplete))
         } catch {
             result = .failure(CaptureFailure(error.message))
             Self.captureLog.error(

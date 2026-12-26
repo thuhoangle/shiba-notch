@@ -28,6 +28,40 @@ import Testing
         return id
     }
 
+    @Test func aLaterPromptWithNoCaptureHidesTheEarlierTurn() throws {
+        var store = TurnCaptures(temporaryDirectory: temp)
+        store.promptSubmitted(sessionId: "s1", at: at)
+        _ = try fullTurn(&store)
+        #expect(store.current(for: "s1").count == 1)
+        store.promptSubmitted(sessionId: "s1", at: at.addingTimeInterval(60))
+        #expect(store.current(for: "s1").isEmpty)
+        #expect(store.timeline(for: "s1").count == 1)
+    }
+
+    @Test func anOpenTurnStaysCurrentThroughASecondPrompt() throws {
+        var store = TurnCaptures(temporaryDirectory: temp)
+        store.promptSubmitted(sessionId: "s1", at: at)
+        let begun = store.begin(sessionId: "s1", url: url, prompt: "p", at: at)
+        let id = try #require(begun)
+        try store.record(page(), slot: .before, sessionId: "s1", turn: id, at: at)
+        store.promptSubmitted(sessionId: "s1", at: at.addingTimeInterval(5))
+        #expect(store.current(for: "s1").map(\.id) == [id])
+    }
+
+    @Test func aProofSentAfterThePromptIsCurrent() throws {
+        var store = TurnCaptures(temporaryDirectory: temp)
+        _ = try fullTurn(&store)
+        store.promptSubmitted(sessionId: "s1", at: at.addingTimeInterval(60))
+        let file = StoredAgentFile(
+            file: temp.appendingPathComponent("a.png"), originalName: "a.png", kind: .png,
+            byteCount: 1)
+        let proof = TurnCapture.proof(
+            before: nil, after: file, title: nil, url: nil,
+            receivedAt: at.addingTimeInterval(90))
+        _ = store.addProof(proof, sessionId: "s1")
+        #expect(store.current(for: "s1").count == 2)
+    }
+
     @Test func turnGoesFromBeforeToAfterAndWritesPrivateFiles() throws {
         var store = TurnCaptures(temporaryDirectory: temp)
         let id = try fullTurn(&store)
