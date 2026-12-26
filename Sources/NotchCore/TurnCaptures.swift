@@ -179,12 +179,13 @@ public struct TurnCaptures {
     }
 
     /// What the viewer shows: the timeline without empty comparisons, or nothing when its newest
-    /// capture is from before the latest prompt. A turn that captured nothing then shows no
-    /// image rather than an earlier turn's, which would read as this turn's result.
+    /// capture closed before the latest prompt. A turn that captured nothing then shows no
+    /// image rather than an earlier turn's, which would read as this turn's result. The close
+    /// time, not the start, decides: a second prompt during a turn belongs to that turn.
     public func current(for sessionId: String) -> [TurnCapture] {
         let shown = timeline(for: sessionId).filter { !$0.isEmptyComparison }
         guard let newest = shown.last, let prompt = lastPrompts[sessionId],
-              !newest.isOpen, newest.startedAt < prompt
+              let closed = newest.stoppedAt, closed < prompt
         else { return shown }
         return []
     }

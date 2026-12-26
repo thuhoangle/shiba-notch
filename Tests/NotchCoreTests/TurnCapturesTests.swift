@@ -46,6 +46,9 @@ import Testing
         try store.record(page(), slot: .before, sessionId: "s1", turn: id, at: at)
         store.promptSubmitted(sessionId: "s1", at: at.addingTimeInterval(5))
         #expect(store.current(for: "s1").map(\.id) == [id])
+        _ = store.finish(sessionId: "s1", at: at.addingTimeInterval(10))
+        try store.record(page(), slot: .after, sessionId: "s1", turn: id, at: at)
+        #expect(store.current(for: "s1").map(\.id) == [id])
     }
 
     @Test func aProofSentAfterThePromptIsCurrent() throws {
