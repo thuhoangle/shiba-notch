@@ -63,7 +63,7 @@ struct BeforeAfterSection: View {
     }
 }
 
-/// "‹ 1 of 3 ›": the newest turn is 1.
+/// "‹ 1 of 3 ›": the newest turn is 1, and the right chevron counts up to older turns.
 private struct TurnPager: View {
     let index: Int
     let count: Int
@@ -72,14 +72,14 @@ private struct TurnPager: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            step("chevron.left", to: index + 1, label: "Older turn")
+            step("chevron.left", to: index - 1, label: "Newer turn")
             Text("\(index + 1) of \(count)")
                 .font(.system(size: 11).monospacedDigit())
                 .foregroundStyle(Theme.textSecondary)
                 .contentTransition(reduceMotion ? .opacity : .numericText(value: Double(index)))
                 .animation(.smooth(duration: 0.2), value: index)
                 .fixedSize()
-            step("chevron.right", to: index - 1, label: "Newer turn")
+            step("chevron.right", to: index + 1, label: "Older turn")
         }
         .padding(.trailing, 4)
     }

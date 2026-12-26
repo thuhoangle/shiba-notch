@@ -7,6 +7,8 @@ public struct CapturedShot: Sendable, Equatable {
     /// agent's screenshot sent without `--url`.
     public let finalURL: URL?
     public let statusCode: Int?
+    /// The main document's MIME type, lowercased. nil when unknown, as for an agent's proof.
+    public let mimeType: String?
     /// False when the page was still loading or changing at the time cap.
     public let isComplete: Bool
     public let at: Date
@@ -33,12 +35,16 @@ public struct PageCapture: Sendable {
     public let png: Data
     public let finalURL: URL
     public let statusCode: Int?
+    public let mimeType: String?
     public let isComplete: Bool
 
-    public init(png: Data, finalURL: URL, statusCode: Int?, isComplete: Bool) {
+    public init(
+        png: Data, finalURL: URL, statusCode: Int?, mimeType: String? = nil, isComplete: Bool
+    ) {
         self.png = png
         self.finalURL = finalURL
         self.statusCode = statusCode
+        self.mimeType = mimeType?.lowercased()
         self.isComplete = isComplete
     }
 }
@@ -79,18 +85,21 @@ public struct TurnCapture: Sendable, Equatable, Identifiable {
     public var isOpen: Bool { after == nil }
     public var hasPair: Bool { before.shot != nil && after?.shot != nil }
 
-    /// A page turn whose Before and After are both error pages with no pixel changed, as a
-    /// port that serves an API rather than a page gives. There is nothing to look at, so the
-    /// viewer and the Finished banner leave it out. An unknown status counts as a page.
+    /// A page turn with nothing to look at, which the viewer and the Finished banner leave out:
+    /// every shot so far is a document that is not HTML (Metro's manifest JSON, an API's
+    /// text), or Before and After are identical, as a turn that never touched the UI gives.
+    /// An unknown MIME type counts as a page. Agent proofs are always shown.
     public var isEmptyComparison: Bool {
-        guard source == .page, let before = before.shot, let after = after?.shot,
-              let diff, diff.changedFraction == 0
-        else { return false }
-        return !Self.isPageStatus(before.statusCode) && !Self.isPageStatus(after.statusCode)
+        guard source == .page else { return false }
+        let shots = [before.shot, after?.shot].compactMap(\.self)
+        if !shots.isEmpty, !shots.contains(where: { Self.isPageType($0.mimeType) }) {
+            return true
+        }
+        return hasPair && diff?.changedFraction == 0
     }
 
-    private static func isPageStatus(_ status: Int?) -> Bool {
-        status.map { (200..<300).contains($0) } ?? true
+    private static func isPageType(_ mimeType: String?) -> Bool {
+        mimeType.map { ["text/html", "application/xhtml+xml"].contains($0) } ?? true
     }
 
     /// A closed turn from an agent's screenshots, which are already in the agent file store.
@@ -101,7 +110,7 @@ public struct TurnCapture: Sendable, Equatable, Identifiable {
     ) -> TurnCapture {
         func shot(_ file: StoredAgentFile) -> ShotState {
             .captured(CapturedShot(
-                file: file.file, finalURL: url, statusCode: nil, isComplete: true,
+                file: file.file, finalURL: url, statusCode: nil, mimeType: nil, isComplete: true,
                 at: receivedAt, editedDuringCapture: false))
         }
         return TurnCapture(
@@ -136,6 +145,7 @@ public struct TurnCaptures {
     private var lastURLs: [String: URL] = [:]
     /// Every port a turn of the session captured, which a URL in a later prompt may name.
     private var usedPorts: [String: Set<Int>] = [:]
+    private var lastPrompts: [String: Date] = [:]
 
     public init(temporaryDirectory: URL = FileManager.default.temporaryDirectory) {
         root = temporaryDirectory.appendingPathComponent("shiba-notch-captures")
@@ -161,6 +171,23 @@ public struct TurnCaptures {
         (turns(for: sessionId) + proofs(for: sessionId)).sorted {
             ($0.startedAt, $0.source.isAgent ? 1 : 0) < ($1.startedAt, $1.source.isAgent ? 1 : 0)
         }
+    }
+
+    /// Records the session's latest prompt, so `current(for:)` can tell its turn has no capture.
+    public mutating func promptSubmitted(sessionId: String, at: Date) {
+        lastPrompts[sessionId] = at
+    }
+
+    /// What the viewer shows: the timeline without empty comparisons, or nothing when its newest
+    /// capture closed before the latest prompt. A turn that captured nothing then shows no
+    /// image rather than an earlier turn's, which would read as this turn's result. The close
+    /// time, not the start, decides: a second prompt during a turn belongs to that turn.
+    public func current(for sessionId: String) -> [TurnCapture] {
+        let shown = timeline(for: sessionId).filter { !$0.isEmptyComparison }
+        guard let newest = shown.last, let prompt = lastPrompts[sessionId],
+              let closed = newest.stoppedAt, closed < prompt
+        else { return shown }
+        return []
     }
 
     /// Adds an agent proof; returns the proof dropped to stay within `maxTurns`, whose images
@@ -236,7 +263,7 @@ public struct TurnCaptures {
             let file = try write(page.png, name: "\(id.uuidString)-\(slot).png", for: sessionId)
             state = .captured(CapturedShot(
                 file: file, finalURL: page.finalURL, statusCode: page.statusCode,
-                isComplete: page.isComplete, at: at, editedDuringCapture: editedDuringCapture))
+                mimeType: page.mimeType, isComplete: page.isComplete, at: at, editedDuringCapture: editedDuringCapture))
         }
         update(sessionId: sessionId, turn: id) { turn in
             switch slot {
@@ -263,7 +290,7 @@ public struct TurnCaptures {
         try FileManager.default.copyItem(at: previous.file, to: file)
         let shot = CapturedShot(
             file: file, finalURL: previous.finalURL, statusCode: previous.statusCode,
-            isComplete: previous.isComplete, at: previous.at,
+            mimeType: previous.mimeType, isComplete: previous.isComplete, at: previous.at,
             editedDuringCapture: previous.editedDuringCapture)
         update(sessionId: sessionId, turn: id) { $0.before = .captured(shot) }
         return true
@@ -290,6 +317,7 @@ public struct TurnCaptures {
         proofs[sessionId] = nil
         lastURLs[sessionId] = nil
         usedPorts[sessionId] = nil
+        lastPrompts[sessionId] = nil
         if let folder = folders.removeValue(forKey: sessionId) {
             try? FileManager.default.removeItem(at: folder)
         }
@@ -298,7 +326,7 @@ public struct TurnCaptures {
     /// For sessions dropped without a SessionEnd.
     public mutating func retain(sessionIds: Set<String>) {
         let known = Set(turns.keys).union(folders.keys).union(lastURLs.keys)
-            .union(usedPorts.keys).union(proofs.keys)
+            .union(usedPorts.keys).union(proofs.keys).union(lastPrompts.keys)
         for id in known.subtracting(sessionIds) {
             sessionEnded(id)
         }

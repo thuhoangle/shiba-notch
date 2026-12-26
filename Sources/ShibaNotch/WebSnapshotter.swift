@@ -65,6 +65,7 @@ final class WebSnapshotter {
             "Captured port \(url.port ?? 0) in \(started.duration(to: .now))")
         return WebCapture(
             png: png, finalURL: load.finalURL ?? url, statusCode: load.statusCode,
+            mimeType: load.mimeType,
             isComplete: load.didFinish && settled && !loader.blockedRedirect)
     }
 
@@ -197,6 +198,7 @@ struct WebCapture: Sendable {
     let png: Data
     let finalURL: URL
     let statusCode: Int?
+    let mimeType: String?
     /// False when the page was still loading or changing at the cap.
     let isComplete: Bool
 }
@@ -222,6 +224,7 @@ private final class PageLoader: NSObject, WKNavigationDelegate {
     struct Result {
         var finalURL: URL?
         var statusCode: Int?
+        var mimeType: String?
         var didFinish = false
     }
 
@@ -287,6 +290,7 @@ private final class PageLoader: NSObject, WKNavigationDelegate {
     ) async -> WKNavigationResponsePolicy {
         if navigationResponse.isForMainFrame {
             result.statusCode = (navigationResponse.response as? HTTPURLResponse)?.statusCode
+            result.mimeType = navigationResponse.response.mimeType
         }
         return .allow
     }
