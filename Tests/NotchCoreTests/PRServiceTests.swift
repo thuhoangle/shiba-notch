@@ -639,6 +639,13 @@ private func checkSummary(_ json: [String]) throws -> CheckSummary {
         #expect(data.count == 300_000)
     }
 
+    @Test func runsInTheHomeDirectory() async throws {
+        let data = try await ProcessRunner().run("/bin/pwd", [])
+        let directory = String(decoding: data, as: UTF8.self)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        #expect(directory == FileManager.default.homeDirectoryForCurrentUser.path)
+    }
+
     @Test func nonZeroExitCarriesCodeAndTrimmedStderr() async {
         await #expect(throws: ProcessRunnerError.nonZeroExit(
             command: "/bin/sh -c echo '  boom  ' >&2; exit 3", code: 3, stderr: "boom")) {

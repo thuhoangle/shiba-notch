@@ -192,8 +192,7 @@ struct CleanerConfirmationCard: View {
         guard let path = entry.path else {
             return "Simulators whose runtime is no longer installed"
         }
-        let measured = model.cacheUsage[entry.id].flatMap { $0 }
-        return "\(path)  (\(SizeText.of(measured)))"
+        return "\(path)  (\(cacheSize(entry)))"
     }
 
     /// One line per item: worktrees first (permanent), then caches with how each is cleaned.
@@ -201,10 +200,16 @@ struct CleanerConfirmationCard: View {
         let worktrees = batch.rows.map { "\($0.name)  \(size($0.path))  removed" }
         let caches = batch.caches.map { entry in
             let how = if case .command = entry.action { "pruned" } else { "to Trash" }
-            let measured = model.cacheUsage[entry.id].flatMap { $0 }
-            return "\(entry.title)  \(entry.path == nil ? "—" : SizeText.of(measured))  \(how)"
+            return "\(entry.title)  \(entry.path == nil ? "—" : cacheSize(entry))  \(how)"
         }
         return (worktrees + caches).joined(separator: "\n")
+    }
+
+    /// A tool prunes only what no project uses, so its folder size is an upper bound.
+    private func cacheSize(_ entry: CacheEntry) -> String {
+        let measured = SizeText.of(model.cacheUsage[entry.id].flatMap { $0 })
+        if case .command = entry.action { return "up to \(measured)" }
+        return measured
     }
 
     private func size(_ path: String) -> String {

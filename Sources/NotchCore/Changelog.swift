@@ -37,6 +37,10 @@ public enum Changelog {
 
     public static let releases: [Release] = [
         Release(version: nil, entries: [
+            Entry("Storage's safe-to-reclaim total no longer counts the pnpm store and Homebrew "
+                + "cache: their tools keep what projects still use, so those tiles now read "
+                + "\"Cleaned by pnpm\" or \"Cleaned by brew\" instead.",
+                  pullRequest: 85, media: .screenshot("panel-cleaner.png")),
             Entry("Storage no longer shows an error when ~/hconfig/repos.conf is missing; it "
                 + "notes that there are no worktrees to scan and still lists the caches.",
                   pullRequest: 86),

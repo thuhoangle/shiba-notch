@@ -17,9 +17,12 @@ public struct CleanCommand: Sendable, Equatable {
         self.arguments = arguments
     }
 
+    public var tool: String {
+        candidates.first.map { ($0 as NSString).lastPathComponent } ?? "?"
+    }
+
     public var display: String {
-        let tool = candidates.first.map { ($0 as NSString).lastPathComponent } ?? "?"
-        return ([tool] + arguments).joined(separator: " ")
+        ([tool] + arguments).joined(separator: " ")
     }
 }
 

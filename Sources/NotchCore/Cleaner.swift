@@ -159,6 +159,8 @@ public struct Cleaner: Sendable {
             throw CleanerError.reportOnly(entry.title)
         case .trashContents:
             guard let path = entry.path else { throw CleanerError.reportOnly(entry.title) }
+            // A tool that was never installed has no cache: already clean, not a failure.
+            guard fileSystem.exists(path) else { return }
             try checkNotProtected(path)
             for child in try fileSystem.contents(of: path) {
                 try trash(child)

@@ -48,6 +48,9 @@ public struct ProcessRunner: CommandRunner {
         process.arguments = arguments
         process.environment = Self.environment(base: ProcessInfo.processInfo.environment)
         process.standardInput = FileHandle.nullDevice
+        // A GUI app starts in `/`, which is read-only; pnpm writes a probe file to its working
+        // directory and fails with EROFS there.
+        process.currentDirectoryURL = FileManager.default.homeDirectoryForCurrentUser
         process.qualityOfService = qualityOfService
         let stdout = Pipe()
         let stderr = Pipe()

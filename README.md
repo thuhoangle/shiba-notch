@@ -119,7 +119,9 @@ when it resets and how many agents are still working. Each shows once per limit 
 - **Cleaner** finds worktrees and developer caches you can safely reclaim, shows what each would
   cost to delete and asks before it removes anything. It sizes Xcode DerivedData, DeviceSupport
   and simulator caches, the CocoaPods, Gradle, npm, Yarn, pnpm and bun caches, Homebrew and
-  Playwright downloads, and lists what it never touches, such as Xcode Archives.
+  Playwright downloads, and lists what it never touches, such as Xcode Archives. The pnpm store
+  and Homebrew cache are pruned by their own tools, which keep what projects still use, so they
+  stay out of the safe-to-reclaim total.
 - **Chat** asks Claude or Codex a question from the CLI already on your Mac. Chat answers in an
   empty folder with its tools off. Ask reads a project you pick and changes nothing. Code is a
   full Claude Code session in the project; each edit or command your settings don't already
@@ -137,7 +139,7 @@ when it resets and how many agents are still working. Each shows once per limit 
 </p>
 
 <p align="center">
-  <img src="docs/images/panel-cleaner.png" width="960" alt="The Cleaner tab: 35.74 GB safe to reclaim, a Clean all button, and green Safe tiles for Xcode DerivedData at 18.84 GB, unavailable simulators, simulator caches, the CocoaPods cache, the pnpm store and the bun cache, each with its size and what happens after it is cleaned.">
+  <img src="docs/images/panel-cleaner.png" width="960" alt="The Cleaner tab: 28.16 GB safe to reclaim, a Clean all button, and green Safe tiles for Xcode DerivedData at 18.84 GB, unavailable simulators, simulator caches, the CocoaPods cache, the pnpm store and the bun cache, each with its size. The pnpm store and unavailable simulators tiles read Cleaned by pnpm or xcrun, not in total.">
 </p>
 
 - **Shelf** collects files from different folders so you can send them together. Drag files

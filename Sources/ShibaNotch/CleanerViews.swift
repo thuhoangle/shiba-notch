@@ -318,13 +318,18 @@ private struct CacheTile: View {
 
     var body: some View {
         HeatTile(
-            title: entry.title, badge: entry.safety.label, size: size, caption: entry.note,
+            title: entry.title, badge: entry.safety.label, size: size, caption: caption,
             tone: TileTone.of(entry.safety), isSelected: model.selection == .cache(entry.id)
         ) {
             model.toggleSelection(.cache(entry.id))
         }
         .panelHint(entry.path ?? "")
         .accessibilityHint(entry.path ?? "")
+    }
+
+    private var caption: String {
+        guard case let .command(command) = entry.action else { return entry.note }
+        return "Cleaned by \(command.tool) · not in total"
     }
 
     private var size: String {

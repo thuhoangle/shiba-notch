@@ -168,10 +168,13 @@ final class CleanerModel {
         caches.filter { $0.safety == .safe && $0.action != .reportOnly }
     }
 
-    /// What Clean all would free: safe worktrees plus the measured safe caches.
+    /// What Clean all is sure to free: safe worktrees plus the safe caches it trashes whole. A
+    /// tool-owned store is left out: its tool keeps what projects still use, so its size is only
+    /// an upper bound.
     var safeKilobytes: Int64 {
         let worktrees = safeRows.map(kilobytes).reduce(0, +)
-        let cached = safeCaches.compactMap { cacheUsage[$0.id] ?? nil }.map(\.kilobytes)
+        let cached = safeCaches.filter { $0.action == .trashContents }
+            .compactMap { cacheUsage[$0.id] ?? nil }.map(\.kilobytes)
         return worktrees + cached.reduce(0, +)
     }
 
