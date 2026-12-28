@@ -36,7 +36,7 @@ public enum Changelog {
     }
 
     public static let releases: [Release] = [
-        Release(version: nil, entries: [
+        Release(version: "0.6.2", entries: [
             Entry("Storage's safe-to-reclaim total no longer counts the pnpm store and Homebrew "
                 + "cache: their tools keep what projects still use, so those tiles now read "
                 + "\"Cleaned by pnpm\" or \"Cleaned by brew\" instead.",
